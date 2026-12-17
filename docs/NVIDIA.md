@@ -18,6 +18,12 @@ See NVIDIA's [Streamline DLSS-G programming guide](https://github.com/NVIDIA-RTX
 
 A third-party DLL cannot manufacture correct per-object motion vectors, depth, or HUD-less color for an arbitrary legacy game merely by being loaded.
 
+## NVIDIA Reflex
+
+Reflex is a game-engine integration, not a driver toggle that a generic injector can add to any title. The game must call the Reflex SDK or Streamline integration points at the correct stages of its frame loop to control render submission and expose latency markers.
+
+See the [NVIDIA Reflex SDK overview](https://developer.nvidia.com/performance-rendering-tools/reflex). A renderer-only API wrapper cannot promise native Reflex behavior if the game engine does not provide the required timing hooks.
+
 ## Universal MFG Unlocker
 
 GreenTechUP does not redistribute, rename, or auto-load MFG Unlocker. Users must obtain it from the [official upstream repository](https://github.com/dashdogy/MFG-Unlocker).
