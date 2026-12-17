@@ -1,78 +1,89 @@
 # Architecture
 
-## Scope
+## Product scope
 
-GreenTechUP is being developed as a native Windows project. The current milestone is a standalone capability diagnostic. Process attachment and renderer interception are intentionally disabled until the target executable and graphics initialization sequence are known.
+GreenTechUP is a native Windows diagnostics and renderer-research project for GreenTech RolePlay (GTA: Criminal Russia / CRMP).
 
-## Planned components
+The official GreenTech website confirms that its game bundle includes the game, multiplayer component, and launcher. The exact installed executable and active graphics device still need to be identified.
 
-### Launcher
+## Current 0.2.0 components
 
-Responsibilities:
+### Window discovery
 
-- Discover the target window and process using documented Windows APIs.
-- Display the selected process identity and executable path.
-- Verify architecture, permissions, and supported Windows version.
-- Start or attach the runtime only after explicit user action.
-- Provide a clean detach / shutdown path where the integration design permits it.
+Enumerates visible top-level windows and reports window title, HWND, PID, and executable path where Windows allows access.
 
-### Native runtime
+### Process inspection
 
-The intended runtime is a native Windows module. It is not an ASI plugin and does not require an ASI loader.
+The --inspect-pid command reports process architecture and loaded graphics-related modules:
 
-The exact loading method must be selected after confirming the target's process protections and compatibility requirements. A native DLL alone does not make arbitrary process attachment safe or universal.
+- D3D9 / D3DX9
+- D3D11 / DXGI / D3D11On12
+- D3D12
+- CUDA runtime/driver
+- NVIDIA Streamline / DLSS
+- SA-MP / CRMP-related modules
 
-### Window and process discovery
+This is read-only. A loaded module is not proof that it is the active renderer.
 
-The current read-only command enumerates visible top-level windows and reports the window title, HWND, process ID, and executable path when Windows grants query access. It is intended to identify the exact GreenTech target before any runtime attachment is designed. It does not open the process for memory access or change its state.
+### Temporary scheduling profile
 
-### Graphics diagnostics
+The --boost-pid command raises a selected process to ABOVE_NORMAL_PRIORITY_CLASS until the user presses Enter, then restores the original priority. It does not modify graphics state, process memory, or game files. It is a scheduling experiment, not a guaranteed FPS optimization.
 
-The current executable enumerates DXGI adapters and checks:
+### D3D11On12 diagnostic
 
-1. Whether a D3D12 device can be created on an adapter.
-2. Whether a direct D3D12 command queue can be created.
-3. Whether D3D11On12CreateDevice can expose a D3D11 device over that D3D12 device and queue.
-4. Whether the resulting device exposes ID3D11On12Device.
+The existing probe checks whether a hardware adapter can create D3D12 and D3D11On12 devices. It does not create a device inside GreenTech and does not redirect an existing D3D11 device.
 
-This test confirms API availability only. It does not attach to GreenTech or establish a performance improvement.
+Microsoft describes D3D11On12 as a mapping/interoperability layer. It requires the application to create a D3D12 device/queue and pass them to D3D11On12CreateDevice. It has CPU and memory overhead and should not be treated as a generic performance switch.
 
-### D3D11On12 compatibility bridge
+### Optional CUDA / D3D11 diagnostic
 
-Potential integration flow:
+When configured with GREENTECHUP_ENABLE_CUDA=ON, --cuda-probe creates a private D3D11 texture and verifies CUDA registration and mapping on a matching NVIDIA adapter. It does not access the game's swap chain or back buffer.
 
-1. Observe or intercept the target's D3D11 device creation before the application commits to its device.
-2. Create the D3D12 device and direct command queue on the selected adapter.
-3. Create the D3D11On12 device using that D3D12 device and queue.
-4. Integrate DXGI swap-chain creation with the correct D3D12 command queue.
-5. Wrap resources and implement acquire/release synchronization correctly.
-6. Handle resize, fullscreen transitions, device removal, and application shutdown.
-7. Fall back to the application's original D3D11 path if any stage fails.
+## Renderer research direction
 
-The above is a research plan, not an implemented feature. Some applications make assumptions about device identity, DXGI interfaces, formats, threading, or resource ownership that a generic bridge cannot satisfy.
+ModernCore is a useful reference because it bridges the legacy GTA: San Andreas D3D9/RenderWare renderer to D3D11.1. Its code is specific to GTA:SA 1.0 US and SA-MP, and its upstream documentation marks custom clients as untested.
 
-## Why WebGPU is not the first backend
+GreenTech is a custom CRMP client. A renderer port therefore requires target-specific validation before code can be safely loaded.
 
-WebGPU has its own API and resource model. It cannot transparently consume arbitrary D3D11 device calls or command lists. A WebGPU component may later be useful for isolated compute or post-processing, but only after a supported resource-sharing design is proven.
+### If the target is D3D9
 
-## Performance methodology
+The research target is a native D3D9-to-D3D11 bridge:
 
-Every optimization must be measured against an unchanged baseline:
+1. Identify the exact D3D9 device creation and presentation path.
+2. Confirm executable architecture and the client binary layout.
+3. Confirm that a bridge can preserve RenderWare state, resources, shaders, and presentation semantics.
+4. Keep the stock D3D9 path available as a fallback.
+5. Validate multiplayer, HUD, custom models, vehicle rendering, shadows, and device reset behavior.
 
-- Average frame time and FPS.
-- 1% low and 0.1% low frame rates.
-- CPU frame time and GPU frame time.
-- Present mode, queue depth, and frame pacing.
-- GPU utilization, VRAM use, and CPU thread utilization.
-- Repeated runs at the same resolution, scene, settings, and driver version.
+A generic Direct3DCreate9 hook alone is not a renderer. Correctly translating the full D3D9 device contract is substantial engine work.
 
-A translated backend is accepted only if it improves a documented target workload without visual corruption, instability, or unacceptable latency. An FPS increase is never assumed from the API name alone.
+### If the target is already D3D11
 
-## Safety and compatibility
+Do not wrap it in D3D11On12 by default. Profile the current device, swap chain, driver overhead, CPU submission, and GPU work first. Consider native D3D12 only if the application can create and own the D3D12 device/queue and the bridge preserves all required resource and synchronization semantics.
 
-- Do not bypass anti-cheat or process-protection mechanisms.
-- Do not patch unrelated processes.
-- Keep the original graphics path available.
-- Avoid persistent changes to the target installation.
-- Log the selected process, adapter, backend, and fallback reason.
-- Make runtime attachment opt-in and reversible.
+## NVIDIA Frame Generation
+
+DLSS Frame Generation must be integrated into the renderer. The engine needs to supply correct depth, motion vectors, frame constants, and UI-related buffers before presentation. A proxy DLL cannot reconstruct all those inputs reliably for an arbitrary legacy renderer.
+
+MFG Unlocker is an optional third-party project and is not bundled or automatically loaded. Its upstream documentation requires an existing Streamline DLSS FG integration for DLSS MFG and says it is unsupported in games with anti-cheat. See docs/NVIDIA.md.
+
+## Performance acceptance criteria
+
+Every backend change must be compared with an unchanged baseline using:
+
+- Average FPS and frame time.
+- 1% low and 0.1% low.
+- CPU and GPU frame time.
+- Present mode and frame pacing.
+- GPU utilization and VRAM.
+- Repeated runs at the same location, resolution, settings, and comparable server load.
+
+A backend is accepted only if it improves a documented workload without visual corruption, crashes, multiplayer instability, or unacceptable input latency.
+
+## Safety and reversibility
+
+- No anti-cheat bypass or hidden process injection.
+- No automatic replacement of game DLLs.
+- No permanent changes to the game installation.
+- Any future renderer module must be opt-in and have a tested stock-renderer rollback path.
+- No compatibility or FPS claim before target-specific testing.

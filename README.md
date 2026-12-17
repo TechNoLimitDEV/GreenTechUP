@@ -2,15 +2,14 @@
 
 <div align="center">
 
-**A native Windows graphics-performance research toolkit for GreenTech**
+**Native Windows graphics diagnostics and renderer research for GreenTech RolePlay**
 
 [![CI](https://github.com/TechNoLimitDEV/GreenTechUP/actions/workflows/ci.yml/badge.svg)](https://github.com/TechNoLimitDEV/GreenTechUP/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/TechNoLimitDEV/GreenTechUP?display_name=tag)](https://github.com/TechNoLimitDEV/GreenTechUP/releases)
-[![License](https://img.shields.io/badge/license-pending-lightgrey)](./docs/LICENSING.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows)](https://www.microsoft.com/windows)
-[![Language](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)](https://isocpp.org/)
+[![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)](https://isocpp.org/)
 
-[English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Roadmap](./docs/ROADMAP.md)
+[English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Roadmap](./docs/ROADMAP.md) · [Startup guide](./docs/STARTUP_EN.md)
 
 ![GreenTechUP banner](./assets/greentechup-banner.svg)
 
@@ -20,103 +19,100 @@
 
 ## Overview
 
-GreenTechUP is an experimental Windows graphics-performance project focused on investigating a native, non-ASI integration path for the GreenTech application.
+GreenTechUP is a Windows diagnostics and graphics-renderer research toolkit for **GreenTech RolePlay (GTA: Criminal Russia / CRMP)**.
 
-The long-term goal is to provide a small launcher and an in-process native runtime that can inspect the target graphics device, measure frame timings, and — where the target application and its renderer make it technically possible — evaluate a Direct3D 11-on-Direct3D 12 backend.
+The project first identifies the exact game executable, process architecture, and graphics modules. This matters because ModernCore targets the legacy GTA: San Andreas Direct3D 9 renderer and bridges it to Direct3D 11.1, while a generic D3D11-to-D3D12 wrapper is not a universal performance upgrade.
 
-**This repository is currently at the foundation / hardware-diagnostics stage.** The current code probes graphics capabilities; it does not yet attach to GreenTech, replace its renderer, or promise an FPS increase. Renderer interception will only be implemented after the target executable and its graphics initialization path are confirmed.
+## Version 0.2.0
 
-## Design goals
+**Diagnostics build**
 
-- **No ASI dependency.** The intended integration is a native Windows runtime, not an ASI plugin and not an ASI loader.
-- **Measure before optimizing.** Record CPU/GPU frame times, frame pacing, adapter capabilities, and present behavior before making performance claims.
-- **Native DX11 compatibility first.** Preserve a safe Direct3D 11 fallback whenever a translated path is unavailable or unstable.
-- **Evaluate D3D11On12.** Test Microsoft's D3D11-on-12 interop path as a possible backend. It is not a universal switch and requires interception or cooperation at device/swap-chain creation.
-- **WebGPU is optional.** WebGPU may be evaluated for isolated compute or post-processing features; it is not a drop-in translator for arbitrary Direct3D 11 command streams.
-- **Fail safely.** If initialization, device creation, or resource interop fails, the target must remain on its original rendering path.
-- **Transparent and reversible.** No hidden persistence, anti-cheat bypass, or unrelated process modification.
+- Read-only window discovery and process inspection.
+- Reports x86/x64 architecture and loaded D3D9/D3D11/D3D12, DXGI, CUDA, Streamline, and DLSS modules.
+- Optional reversible ABOVE_NORMAL process-priority experiment.
+- Optional CUDA / D3D11 texture-interoperability test.
+- Explicit D3D11On12 capability probe.
+- Russian and English startup and benchmarking instructions.
 
-## Current status
-
-| Component | Status |
-| --- | --- |
-| Repository structure and bilingual documentation | Complete |
-| Windows / DX12 adapter diagnostics | Initial implementation |
-| D3D11On12 capability probe | Initial implementation |
-| GreenTech process/window discovery | Implemented (read-only) |
-| Native runtime attachment (without ASI) | Planned — target details required |
-| DX11 device and swap-chain interception | Not implemented |
-| D3D11On12 renderer bridge | Research / prototype stage |
-| WebGPU compute or effects integration | Optional research |
-| FPS and frame-time benchmark suite | Planned |
-| Signed, reproducible release packages | Planned |
+**This release does not inject into GreenTech, replace its renderer, or guarantee an FPS increase.** It establishes the target-specific evidence needed to build a compatible renderer module safely.
 
 ## Technical direction
 
-### 1. Native Windows integration
+### Renderer replacement
 
-The intended user experience is a GreenTechUP launcher that can identify the GreenTech process and load a native runtime through a documented, reversible Windows integration path. This avoids an ASI-specific plugin contract.
+GreenTech is a custom CRMP client. The correct renderer path must be selected after inspecting the live executable:
 
-The exact attachment mechanism depends on the target executable, process protections, and how GreenTech creates its D3D11 device and DXGI swap chain. No universal injector is assumed.
+- If it uses the original D3D9 / RenderWare path, investigate a native D3D9-to-D3D11 bridge.
+- If it already uses D3D11, profile the existing device and swap chain before considering another backend.
+- If it uses D3D12, evaluate native Streamline only if the renderer can supply correct depth, motion vectors, frame constants, and UI resources.
 
-### 2. Direct3D 11 over Direct3D 12
+[ModernCore](https://github.com/xKumorio/ModernCore) is a technical reference for D3D9-to-D3D11.1 on GTA:SA 1.0 US / SA-MP. Its upstream documentation marks third-party custom clients as untested, so GreenTech compatibility is not assumed.
 
-Microsoft's D3D11On12CreateDevice API can expose a D3D11 device backed by a D3D12 device and command queue. This is a possible foundation for a compatibility bridge, but it does not automatically convert an already-running D3D11 application.
+### CUDA
 
-A transparent implementation must correctly handle device creation, DXGI swap-chain ownership, resource wrapping, synchronization, resize/device-loss events, and application-specific assumptions. It must retain a native-D3D11 fallback.
+An optional CUDA diagnostic checks whether a D3D11 test texture can be registered and mapped on an NVIDIA adapter. This is a prerequisite check, not an in-game compute integration. CUDA only helps when a measured compute workload benefits from it.
 
-### 3. WebGPU
+### DLSS / MFG
 
-WebGPU is not used as a pretend DX11-to-DX12 switch. It has a different resource, command, and synchronization model. If useful, it can be introduced later for isolated effects or compute work with explicit resource sharing and measured overhead.
+DLSS Frame Generation requires renderer integration and correct frame inputs. MFG Unlocker is not bundled or automatically loaded. Its upstream documentation requires an existing Streamline DLSS FG integration for DLSS MFG and warns against use in games with anti-cheat.
+
+See [NVIDIA integration notes](./docs/NVIDIA.md).
 
 ## Build
 
-### Requirements
-
-- Windows 10 version 1809 or later, or Windows 11
-- Visual Studio 2022 with the **Desktop development with C++** workload
-- Windows 10/11 SDK
-- CMake 3.25 or later
-
-### Configure and build
+Requirements:
+- Windows 10/11
+- Visual Studio 2022 with Desktop development with C++
+- Windows SDK
+- CMake 3.25+
 
     cmake -S . -B build -A x64
     cmake --build build --config Release
 
-The diagnostics executable is produced under **build/bin/Release/** (or the equivalent configuration output directory).
+The executable is written to build/bin/Release/GreenTechUP.exe.
 
-### Diagnostic commands
+### Optional CUDA build
 
-    GreenTechUP.exe --help
-    GreenTechUP.exe --version
-    GreenTechUP.exe --list-windows
+Install a compatible NVIDIA CUDA Toolkit:
 
-The window listing is read-only. It prints visible window titles, HWND values, process IDs, and executable paths where Windows permissions allow access. It does not inject into or modify any process.
+    cmake -S . -B build-cuda -A x64 -DGREENTECHUP_ENABLE_CUDA=ON
+    cmake --build build-cuda --config Release
+
+## Quick start
+
+1. Start GreenTech through its [official launcher](https://greentech-rp.com/).
+2. Find its window and PID:
+
+       GreenTechUP.exe --list-windows
+
+3. Inspect the live process:
+
+       GreenTechUP.exe --inspect-pid 1234
+
+4. Optionally test a temporary CPU scheduling profile:
+
+       GreenTechUP.exe --boost-pid 1234
+
+The priority experiment restores the original priority when you press Enter. It is not a guaranteed FPS boost.
+
+See the complete [Russian guide](./docs/STARTUP_RU.md) or [English guide](./docs/STARTUP_EN.md).
+
+## Safety and compatibility
+
+- No hidden injection or anti-cheat bypass.
+- No automatic replacement of game DLLs.
+- No game files are modified by the current diagnostics build.
+- Do not install third-party proxy DLLs or MFG Unlocker into the multiplayer client without explicit permission from GreenTech staff.
+- No FPS improvement is claimed without repeatable measurements.
 
 ## Releases
 
-Stable builds will be published on the [GitHub Releases](https://github.com/TechNoLimitDEV/GreenTechUP/releases) page. Development builds and CI status are available under [GitHub Actions](https://github.com/TechNoLimitDEV/GreenTechUP/actions).
+Stable and experimental builds will be published in [GitHub Releases](https://github.com/TechNoLimitDEV/GreenTechUP/releases). CI builds are available in [GitHub Actions](https://github.com/TechNoLimitDEV/GreenTechUP/actions).
 
-Do not use an experimental build with software whose rules prohibit runtime modification. GreenTechUP does not attempt to bypass anti-cheat or process-protection systems.
+## License and third-party projects
 
-## Reference project
-
-[ModernCore](https://github.com/xKumorio/ModernCore) was reviewed as an architectural reference. It is a GTA: San Andreas-specific DX9-to-D3D11.1 project, not a generic DX11-to-DX12 bridge. GreenTechUP does not copy its source files at this stage. See [third-party notices](./THIRD_PARTY_NOTICES.md) and [licensing notes](./docs/LICENSING.md).
-
-## Contributing
-
-Bug reports, reproducible benchmark results, and compatibility information are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request.
+GreenTechUP has not selected a project-wide license yet. ModernCore is licensed under CC BY-NC-SA 4.0; this repository currently uses it as a technical reference and does not copy its source. See [licensing notes](./docs/LICENSING.md) and [third-party notices](./THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
-GreenTechUP is an independent community project and is not affiliated with or endorsed by the GreenTech application developer, Microsoft, or the ModernCore author. Graphics API translation can reduce, preserve, or increase frame time depending on the application, GPU, driver, and workload. No FPS improvement is guaranteed.
-
----
-
-<div align="center">
-
-**GreenTechUP · Windows graphics research**
-
-[Issues](https://github.com/TechNoLimitDEV/GreenTechUP/issues) · [Discussions](https://github.com/TechNoLimitDEV/GreenTechUP/discussions) · [Releases](https://github.com/TechNoLimitDEV/GreenTechUP/releases)
-
-</div>
+GreenTechUP is an independent community project. It is not affiliated with or endorsed by GreenTech RolePlay, Microsoft, NVIDIA, or the ModernCore author. Performance depends on the exact client build, CPU/GPU, driver, scene, and server load.
