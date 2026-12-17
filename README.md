@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows)](https://www.microsoft.com/windows)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)](https://isocpp.org/)
 
-[English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Roadmap](./docs/ROADMAP.md) · [Startup guide](./docs/STARTUP_EN.md)
+[English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Compatibility](./docs/COMPATIBILITY.md) · [NVIDIA](./docs/NVIDIA.md) · [Roadmap](./docs/ROADMAP.md) · [Startup guide](./docs/STARTUP_EN.md)
 
 ![GreenTechUP banner](./assets/greentechup-banner.svg)
 
