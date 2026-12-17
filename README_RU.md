@@ -91,6 +91,7 @@ DLSS Frame Generation требует интеграции в рендерер и
 - Visual Studio 2022 с компонентом «Разработка классических приложений на C++»
 - Windows SDK
 - CMake 3.25+
+- .NET 10 SDK (для сборки WPF-лаунчера)
 
     cmake -S . -B build -A x64
     cmake --build build --config Release

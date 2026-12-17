@@ -78,6 +78,7 @@ Requirements:
 - Visual Studio 2022 with Desktop development with C++
 - Windows SDK
 - CMake 3.25+
+- .NET 10 SDK (for building the WPF desktop launcher)
 
     cmake -S . -B build -A x64
     cmake --build build --config Release
