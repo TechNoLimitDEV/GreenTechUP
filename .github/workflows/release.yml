@@ -84,6 +84,17 @@ jobs:
           }
           $lines | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
 
+      - name: Preserve release assets as Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GreenTechUP-${{ env.RELEASE_TAG }}-windows-x64
+          path: |
+            artifacts/GreenTechUP-Setup-*-windows-x64.exe
+            artifacts/GreenTechUP-portable-*-windows-x64.zip
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -91,6 +102,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: GreenTechUP ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+          token: ${{ secrets.GH_RELEASE_TOKEN || github.token }}
           files: |
             artifacts/GreenTechUP-Setup-*-windows-x64.exe
             artifacts/GreenTechUP-portable-*-windows-x64.zip
