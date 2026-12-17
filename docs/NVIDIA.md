@@ -41,3 +41,16 @@ These constraints are particularly important for a multiplayer CRMP client. Do n
 D3D11On12 is an interoperability/mapping layer for applications that create a D3D12 device and command queue and then create their D3D11 device on top of them. It is not a transparent switch for an already-running native D3D11 application.
 
 Microsoft documents CPU and memory overhead and does not recommend D3D11On12 for complicated 3D scenes as a performance shortcut. GreenTechUP keeps the D3D11On12 probe as a capability diagnostic only.
+
+
+## Universal MFG Unlocker v1.7.3
+
+GreenTechUP can download the author's original v1.7.3 archive and verify the release asset SHA-256 before saving it locally. The official archive is not redistributed in the GreenTechUP installer.
+
+The upstream tool is a Windows x64 DLL. DLSS Multi Frame Generation requires an existing Streamline DLSS-G integration in the game; the unlocker exposes supported MFG modes but does not add the game's missing rendering inputs or engine integration. The upstream compatibility guide states that games with anti-cheat are unsupported.
+
+GreenTech / CRMP is not listed as a confirmed supported title in the upstream compatibility table. A DLL or module presence check is not sufficient to prove a working DLSS-G pipeline. For this reason the GreenTechUP launcher does not place or rename the DLL inside the game directory.
+
+Official release: https://github.com/dashdogy/MFG-Unlocker/releases/tag/v1.7.3
+Official compatibility guide: https://github.com/dashdogy/MFG-Unlocker/blob/main/docs/compatibility.md
+Official install guide: https://github.com/dashdogy/MFG-Unlocker/blob/main/docs/install.md

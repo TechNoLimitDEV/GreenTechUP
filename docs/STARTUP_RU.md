@@ -1,8 +1,14 @@
 # Инструкция по запуску GreenTechUP (русский)
 
+## Рекомендуемый способ: графический лаунчер
+
+Для обычного пользователя откройте GreenTechUP.exe из установленной программы. Выберите EXE игры или нажмите Detect running game, затем Analyze compatibility. Подробная инструкция находится в [LAUNCHER_RU.md](./LAUNCHER_RU.md).
+
+Командная строка нужна только для дополнительной диагностики; её исполняемый файл называется GreenTechUP-Diagnostics.exe.
+
 ## Важное предупреждение
 
-GreenTechUP 0.2.0 — диагностическая и экспериментальная версия. Она **не заменяет графический конвейер GreenTech**, не внедряет DLL в игру и не обещает фиксированный прирост FPS.
+GreenTechUP 0.3.0 — диагностическая и экспериментальная версия. Она **не заменяет графический конвейер GreenTech**, не внедряет DLL в игру и не обещает фиксированный прирост FPS.
 
 Официальный сайт GreenTech описывает проект как GTA: Criminal Russia / CRMP со своей сборкой, мультиплеером и лаунчером. Поэтому сначала необходимо определить реальный EXE, разрядность и загруженные графические модули именно этой сборки.
 
@@ -22,13 +28,13 @@ GreenTechUP 0.2.0 — диагностическая и эксперимента
     cmake -S . -B build -A x64
     cmake --build build --config Release
 
-EXE будет находиться в каталоге build\bin\Release\GreenTechUP.exe.
+EXE будет находиться в каталоге build\bin\Release\GreenTechUP-Diagnostics.exe.
 
 ## 3. Найдите окно и PID игры
 
 Откройте GreenTech, затем выполните:
 
-    .\build\bin\Release\GreenTechUP.exe --list-windows
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --list-windows
 
 Найдите строку с окном игры и запомните PID.
 
@@ -36,11 +42,11 @@ EXE будет находиться в каталоге build\bin\Release\GreenT
 
 Подставьте найденный PID:
 
-    .\build\bin\Release\GreenTechUP.exe --inspect-pid 1234
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid 1234
 
 Сохраните отчёт:
 
-    .\build\bin\Release\GreenTechUP.exe --inspect-pid 1234 > greentech-report.txt
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid 1234 > greentech-report.txt
 
 В отчёте будут разрядность процесса, путь к EXE и найденные модули Direct3D 9/11/12, DXGI, CUDA, Streamline и DLSS.
 
@@ -50,7 +56,7 @@ EXE будет находиться в каталоге build\bin\Release\GreenT
 
 Для диагностического сравнения можно применить временный приоритет ABOVE_NORMAL:
 
-    .\build\bin\Release\GreenTechUP.exe --boost-pid 1234
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --boost-pid 1234
 
 Программа поднимет приоритет процесса с Normal до Above Normal и восстановит исходное значение после нажатия Enter. Не используйте HIGH или REALTIME: это может ухудшить отзывчивость Windows.
 
@@ -65,7 +71,7 @@ EXE будет находиться в каталоге build\bin\Release\GreenT
 
 Затем:
 
-    .\build-cuda\bin\Release\GreenTechUP.exe --cuda-probe
+    .\build-cuda\bin\Release\GreenTechUP-Diagnostics.exe --cuda-probe
 
 Команда создаёт собственную тестовую D3D11-текстуру и проверяет её регистрацию и отображение в CUDA. Она **не подключается к текстурам GreenTech**. Это проверка готовности технологии на конкретном адаптере, а не ускоритель игры.
 

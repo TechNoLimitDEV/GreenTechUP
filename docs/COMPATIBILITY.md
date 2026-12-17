@@ -45,3 +45,22 @@ The current inspector is read-only and does not attach to process memory.
 ## Release policy
 
 No renderer-replacement DLL will be published as compatible until the exact official client build passes startup, visual correctness, multiplayer stability, and rollback tests. No FPS uplift is claimed without repeatable measurements.
+
+
+## Universal MFG Unlocker 1.7.3
+
+GreenTechUP 0.3.0 includes an optional downloader for the original author-published archive. It downloads the v1.7.3 ZIP from the upstream GitHub release and verifies the official asset SHA-256 before saving it under the user's LocalAppData folder. The archive is not bundled into GreenTechUP and is not installed into the game directory.
+
+Upstream requirements and limitations:
+
+- The DLL is for Windows x64 games; it cannot load into a 32-bit GTA:SA-derived process.
+- DLSS Multi Frame Generation requires a game that already has Streamline DLSS Frame Generation integration.
+- The upstream author says MFG Unlocker is not supported in games with anti-cheat.
+- GreenTech / CRMP is not currently listed in the upstream compatibility table. No CRMP-specific compatibility statement was found in the upstream documentation reviewed for this release.
+
+A presence scan for Streamline or DLSS DLLs is only a hint. It does not prove that the engine calls the correct Streamline tags or supplies valid depth, motion vectors, and frame constants. The launcher therefore downloads and verifies the original package but does not install or rename proxy DLLs into the multiplayer client.
+
+Upstream references:
+- https://github.com/dashdogy/MFG-Unlocker
+- https://github.com/dashdogy/MFG-Unlocker/blob/main/docs/compatibility.md
+- https://github.com/dashdogy/MFG-Unlocker/blob/main/docs/install.md

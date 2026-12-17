@@ -1,8 +1,14 @@
 # GreenTechUP startup guide (English)
 
+## Recommended: desktop launcher
+
+For normal use, open GreenTechUP.exe from the installed application. Select the game EXE or click Detect running game, then choose Analyze compatibility. See [LAUNCHER_EN.md](./LAUNCHER_EN.md) for the full guide.
+
+The command-line diagnostic utility is optional and is named GreenTechUP-Diagnostics.exe.
+
 ## Important
 
-GreenTechUP 0.2.0 is a diagnostics and research build. It **does not replace GreenTech's rendering pipeline**, inject a DLL into the game, or promise a fixed FPS increase.
+GreenTechUP 0.3.0 is a diagnostics and research build. It **does not replace GreenTech's rendering pipeline**, inject a DLL into the game, or promise a fixed FPS increase.
 
 GreenTech's official site describes the project as GTA: Criminal Russia / CRMP with its own game bundle, multiplayer component, and launcher. The exact executable, process architecture, and graphics API must therefore be identified on the installed client first.
 
@@ -22,13 +28,13 @@ From PowerShell in the repository root:
     cmake -S . -B build -A x64
     cmake --build build --config Release
 
-The executable is created at build\bin\Release\GreenTechUP.exe.
+The executable is created at build\bin\Release\GreenTechUP-Diagnostics.exe.
 
 ## 3. Find the game window and PID
 
 With GreenTech running:
 
-    .\build\bin\Release\GreenTechUP.exe --list-windows
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --list-windows
 
 Find the game window and note its PID.
 
@@ -36,11 +42,11 @@ Find the game window and note its PID.
 
 Replace 1234 with the PID:
 
-    .\build\bin\Release\GreenTechUP.exe --inspect-pid 1234
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid 1234
 
 Save a report:
 
-    .\build\bin\Release\GreenTechUP.exe --inspect-pid 1234 > greentech-report.txt
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid 1234 > greentech-report.txt
 
 The report includes process architecture, executable path, and detected Direct3D 9/11/12, DXGI, CUDA, Streamline, and DLSS modules.
 
@@ -50,7 +56,7 @@ The report includes process architecture, executable path, and detected Direct3D
 
 For a controlled test, apply a temporary ABOVE_NORMAL priority:
 
-    .\build\bin\Release\GreenTechUP.exe --boost-pid 1234
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --boost-pid 1234
 
 The tool raises the process from its current priority to Above Normal and restores the original value when you press Enter. Do not use HIGH or REALTIME priority; those settings can make Windows unresponsive.
 
@@ -65,7 +71,7 @@ Install a compatible NVIDIA CUDA Toolkit and configure a separate build:
 
 Run:
 
-    .\build-cuda\bin\Release\GreenTechUP.exe --cuda-probe
+    .\build-cuda\bin\Release\GreenTechUP-Diagnostics.exe --cuda-probe
 
 The command creates its own temporary D3D11 texture and tests CUDA registration/mapping. It **does not access GreenTech's textures**. This verifies adapter interoperability only; it is not a game accelerator.
 

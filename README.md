@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows)](https://www.microsoft.com/windows)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)](https://isocpp.org/)
 
-[English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Compatibility](./docs/COMPATIBILITY.md) · [NVIDIA](./docs/NVIDIA.md) · [Roadmap](./docs/ROADMAP.md) · [Startup guide](./docs/STARTUP_EN.md)
+[English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Compatibility](./docs/COMPATIBILITY.md) · [NVIDIA](./docs/NVIDIA.md) · [Roadmap](./docs/ROADMAP.md) · [Launcher guide](./docs/LAUNCHER_EN.md) · [Startup guide](./docs/STARTUP_EN.md)
 
 ![GreenTechUP banner](./assets/greentechup-banner.svg)
 
@@ -23,7 +23,15 @@ GreenTechUP is a Windows diagnostics and graphics-renderer research toolkit for 
 
 The project first identifies the exact game executable, process architecture, and graphics modules. This matters because ModernCore targets the legacy GTA: San Andreas Direct3D 9 renderer and bridges it to Direct3D 11.1, while a generic D3D11-to-D3D12 wrapper is not a universal performance upgrade.
 
-## Version 0.2.0
+## Desktop launcher (v0.3.0)
+
+GreenTechUP now includes a self-contained Windows x64 WPF desktop launcher. Users can select or detect the game executable, inspect its architecture and graphics-module evidence, open the guides, and download the original Universal MFG Unlocker v1.7.3 archive with SHA-256 verification.
+
+The installer is built by GitHub Actions and published to [Releases](https://github.com/TechNoLimitDEV/GreenTechUP/releases) when a version tag is pushed. Releases include a Windows setup EXE, a portable ZIP, and SHA256SUMS.txt. Normal use does not require a command prompt.
+
+The MFG downloader does not install, rename, or copy proxy DLLs into the multiplayer client. GreenTech / CRMP compatibility must be established against the exact executable and server rules first.
+
+## Version 0.3.0
 
 **Diagnostics build**
 
@@ -54,7 +62,7 @@ An optional CUDA diagnostic checks whether a D3D11 test texture can be registere
 
 ### DLSS / MFG
 
-DLSS Frame Generation requires renderer integration and correct frame inputs. MFG Unlocker is not bundled or automatically loaded. Its upstream documentation requires an existing Streamline DLSS FG integration for DLSS MFG and warns against use in games with anti-cheat.
+DLSS Frame Generation requires renderer integration and correct frame inputs. The launcher downloads the original MFG Unlocker archive from the author's release and verifies its SHA-256. It is not bundled into GreenTechUP and is never automatically loaded into the game. Its upstream documentation requires an existing Streamline DLSS FG integration for DLSS MFG and warns against use in games with anti-cheat.
 
 See [NVIDIA integration notes](./docs/NVIDIA.md).
 
@@ -69,7 +77,7 @@ Requirements:
     cmake -S . -B build -A x64
     cmake --build build --config Release
 
-The executable is written to build/bin/Release/GreenTechUP.exe.
+The executable is written to build/bin/Release/GreenTechUP-Diagnostics.exe.
 
 ### Optional CUDA build
 
@@ -83,15 +91,15 @@ Install a compatible NVIDIA CUDA Toolkit:
 1. Start GreenTech through its [official launcher](https://greentech-rp.com/).
 2. Find its window and PID:
 
-       GreenTechUP.exe --list-windows
+       GreenTechUP-Diagnostics.exe --list-windows
 
 3. Inspect the live process:
 
-       GreenTechUP.exe --inspect-pid 1234
+       GreenTechUP-Diagnostics.exe --inspect-pid 1234
 
 4. Optionally test a temporary CPU scheduling profile:
 
-       GreenTechUP.exe --boost-pid 1234
+       GreenTechUP-Diagnostics.exe --boost-pid 1234
 
 The priority experiment restores the original priority when you press Enter. It is not a guaranteed FPS boost.
 

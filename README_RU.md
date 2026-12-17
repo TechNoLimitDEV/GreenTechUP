@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows)](https://www.microsoft.com/windows)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)](https://isocpp.org/)
 
-[English](./README.md) · **Русский** · [Архитектура](./docs/ARCHITECTURE.md) · [Совместимость](./docs/COMPATIBILITY.md) · [NVIDIA](./docs/NVIDIA.md) · [План разработки](./docs/ROADMAP.md) · [Инструкция](./docs/STARTUP_RU.md)
+[English](./README.md) · **Русский** · [Архитектура](./docs/ARCHITECTURE.md) · [Совместимость](./docs/COMPATIBILITY.md) · [NVIDIA](./docs/NVIDIA.md) · [План разработки](./docs/ROADMAP.md) · [Инструкция лаунчера](./docs/LAUNCHER_RU.md) · [Инструкция](./docs/STARTUP_RU.md)
 
 ![Баннер GreenTechUP](./assets/greentechup-banner.svg)
 
@@ -23,7 +23,15 @@ GreenTechUP — диагностический инструмент и иссл�
 
 Сначала программа определяет точный EXE игры, разрядность процесса и загруженные графические модули. Это важно: ModernCore предназначен для старого рендерера GTA San Andreas на Direct3D 9 и переводит его на Direct3D 11.1. Универсальная обёртка DX11 → DX12 не является гарантированным ускорителем.
 
-## Версия 0.2.0
+## Графический лаунчер (v0.3.0)
+
+В проект добавлен самостоятельный графический лаунчер Windows x64 на WPF. Пользователь может выбрать или обнаружить процесс игры, проверить разрядность EXE и наличие графических компонентов, открыть инструкции и скачать оригинальный архив Universal MFG Unlocker 1.7.3 с проверкой SHA-256.
+
+Установщик собирается GitHub Actions и публикуется в разделе [Releases](https://github.com/TechNoLimitDEV/GreenTechUP/releases) после создания тега версии. В релиз входят установочный EXE, portable ZIP и SHA256SUMS.txt. Для обычной работы командная строка не нужна.
+
+Загрузчик MFG не устанавливает DLL в каталог мультиплеерного клиента, не переименовывает proxy DLL и не изменяет файлы игры. Совместимость GreenTech / CRMP должна быть проверена на конкретном EXE и согласована с правилами сервера.
+
+## Версия 0.3.0
 
 **Диагностическая сборка**
 
@@ -54,7 +62,7 @@ GreenTech — пользовательский CRMP-клиент. Выбират
 
 ### DLSS / MFG
 
-DLSS Frame Generation требует интеграции в рендерер и корректных данных каждого кадра. MFG Unlocker не включён в поставку и не загружается автоматически. Его документация требует уже существующей интеграции Streamline DLSS FG и предупреждает о несовместимости с играми, использующими античит.
+DLSS Frame Generation требует интеграции в рендерер и корректных данных каждого кадра. Лаунчер скачивает оригинальный архив MFG Unlocker из релиза автора и проверяет SHA-256. Компонент не включён в дистрибутив GreenTechUP и не загружается в игру автоматически. Его документация требует уже существующей интеграции Streamline DLSS FG и предупреждает о несовместимости с играми, использующими античит.
 
 Подробности: [Интеграция NVIDIA](./docs/NVIDIA.md).
 
@@ -69,7 +77,7 @@ DLSS Frame Generation требует интеграции в рендерер и
     cmake -S . -B build -A x64
     cmake --build build --config Release
 
-EXE появится в build/bin/Release/GreenTechUP.exe.
+EXE появится в build/bin/Release/GreenTechUP-Diagnostics.exe.
 
 ### Необязательная сборка CUDA
 
@@ -83,15 +91,15 @@ EXE появится в build/bin/Release/GreenTechUP.exe.
 1. Запустите GreenTech через [официальный лаунчер](https://greentech-rp.com/).
 2. Найдите окно и PID:
 
-       GreenTechUP.exe --list-windows
+       GreenTechUP-Diagnostics.exe --list-windows
 
 3. Проверьте процесс:
 
-       GreenTechUP.exe --inspect-pid 1234
+       GreenTechUP-Diagnostics.exe --inspect-pid 1234
 
 4. При необходимости проверьте временный профиль планировщика CPU:
 
-       GreenTechUP.exe --boost-pid 1234
+       GreenTechUP-Diagnostics.exe --boost-pid 1234
 
 После нажатия Enter исходный приоритет процесса восстанавливается. Гарантированного прироста FPS эта настройка не обещает.
 

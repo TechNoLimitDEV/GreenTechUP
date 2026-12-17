@@ -2,6 +2,22 @@
 
 All notable changes to GreenTechUP are documented here.
 
+## [0.3.0] — Desktop launcher and verified MFG download
+
+### Added
+- Self-contained Windows x64 WPF desktop launcher with game EXE selection, process detection, compatibility scan, guide links, and launch/open-folder actions.
+- One-click download of the original Universal MFG Unlocker v1.7.3 archive with SHA-256 verification against the upstream GitHub release asset.
+- Inno Setup installer definition with Start menu and optional desktop shortcuts.
+- Release workflow that builds a setup EXE, portable ZIP, and SHA256SUMS.txt when a version tag is pushed.
+- Russian and English launcher guides.
+
+### Safety and compatibility
+- MFG Unlocker is downloaded from upstream and is not redistributed inside GreenTechUP.
+- The launcher does not install, rename, or inject proxy DLLs into the multiplayer client.
+- The compatibility scan reports x86/x64 and file/module presence, but does not claim that Streamline is actively integrated.
+- No FPS uplift or GreenTech / CRMP MFG compatibility is claimed without testing the exact client.
+
+
 ## [0.2.0] — Experimental diagnostics
 
 ### Added

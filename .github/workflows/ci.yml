@@ -10,41 +10,47 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
-    name: Windows x64 · MSVC
+    name: Windows x64 · MSVC + WPF
     runs-on: windows-2022
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Configure native diagnostics
         run: cmake -S . -B build -A x64
 
-      - name: Build
+      - name: Build native diagnostics
         run: cmake --build build --config Release --parallel
 
-      - name: Smoke test
-        run: .\build\bin\Release\GreenTechUP.exe --help
+      - name: Publish self-contained desktop launcher
+        run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output launcher/publish
+
+      - name: CLI smoke test
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --help
 
       - name: Window discovery smoke test
-        run: .\build\bin\Release\GreenTechUP.exe --list-windows
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --list-windows
 
       - name: Process inspection smoke test
-        run: .\build\bin\Release\GreenTechUP.exe --inspect-pid $PID
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid $PID
 
       - name: Version smoke test
-        run: .\build\bin\Release\GreenTechUP.exe --version
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --version
 
-      - name: Upload diagnostic build
+      - name: Upload development build
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: GreenTechUP-windows-x64
-          path: build/bin/Release/GreenTechUP.exe
+          name: GreenTechUP-desktop-windows-x64
+          path: |
+            launcher/publish/GreenTechUP.exe
+            build/bin/Release/GreenTechUP-Diagnostics.exe
           if-no-files-found: error
           retention-days: 14

@@ -35,3 +35,9 @@ CTestTestfile.cmake
 *.ini
 .DS_Store
 Thumbs.db
+build/
+build-cuda/
+artifacts/
+launcher/bin/
+launcher/obj/
+launcher/publish/
