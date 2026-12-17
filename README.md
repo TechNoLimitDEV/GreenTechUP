@@ -12,6 +12,8 @@
 
 [English](./README.md) · [Русский](./README_RU.md) · [Architecture](./docs/ARCHITECTURE.md) · [Roadmap](./docs/ROADMAP.md)
 
+![GreenTechUP banner](./assets/greentechup-banner.svg)
+
 </div>
 
 ---
@@ -38,10 +40,10 @@ The long-term goal is to provide a small launcher and an in-process native runti
 
 | Component | Status |
 | --- | --- |
-| Repository structure and bilingual documentation | In progress |
+| Repository structure and bilingual documentation | Complete |
 | Windows / DX12 adapter diagnostics | Initial implementation |
 | D3D11On12 capability probe | Initial implementation |
-| GreenTech process discovery | Planned |
+| GreenTech process/window discovery | Implemented (read-only) |
 | Native runtime attachment (without ASI) | Planned — target details required |
 | DX11 device and swap-chain interception | Not implemented |
 | D3D11On12 renderer bridge | Research / prototype stage |
@@ -82,6 +84,14 @@ WebGPU is not used as a pretend DX11-to-DX12 switch. It has a different resource
     cmake --build build --config Release
 
 The diagnostics executable is produced under **build/bin/Release/** (or the equivalent configuration output directory).
+
+### Diagnostic commands
+
+    GreenTechUP.exe --help
+    GreenTechUP.exe --version
+    GreenTechUP.exe --list-windows
+
+The window listing is read-only. It prints visible window titles, HWND values, process IDs, and executable paths where Windows permissions allow access. It does not inject into or modify any process.
 
 ## Releases
 

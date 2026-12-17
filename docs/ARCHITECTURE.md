@@ -22,6 +22,10 @@ The intended runtime is a native Windows module. It is not an ASI plugin and doe
 
 The exact loading method must be selected after confirming the target's process protections and compatibility requirements. A native DLL alone does not make arbitrary process attachment safe or universal.
 
+### Window and process discovery
+
+The current read-only command enumerates visible top-level windows and reports the window title, HWND, process ID, and executable path when Windows grants query access. It is intended to identify the exact GreenTech target before any runtime attachment is designed. It does not open the process for memory access or change its state.
+
 ### Graphics diagnostics
 
 The current executable enumerates DXGI adapters and checks:

@@ -13,6 +13,7 @@ endif()
 add_executable(GreenTechUP
     src/main.cpp
     src/graphics/d3d11on12_probe.cpp
+    src/diagnostics/window_discovery.cpp
 )
 
 target_compile_features(GreenTechUP PRIVATE cxx_std_20)

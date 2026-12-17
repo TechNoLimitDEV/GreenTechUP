@@ -8,6 +8,7 @@ The roadmap is evidence-driven. Milestones may change after the target executabl
 - [x] Add CMake / MSVC x64 build.
 - [x] Add DXGI and D3D11On12 capability diagnostics.
 - [x] Add Windows CI and tag-based release packaging.
+- [x] Add read-only visible-window and executable-path discovery.
 - [ ] Confirm the target GreenTech executable, version, and architecture.
 
 ## Phase 1 — Target discovery

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">GreenTechUP</title>
+  <desc id="desc">GreenTechUP native Windows graphics toolkit banner.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07151b"/>
+      <stop offset="0.55" stop-color="#10252b"/>
+      <stop offset="1" stop-color="#102018"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be15d"/>
+      <stop offset="1" stop-color="#00c878"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="300" rx="28" fill="url(#background)"/>
+  <g opacity="0.18" stroke="#6ce6a6" stroke-width="1">
+    <path d="M0 72H280L330 22H470"/>
+    <path d="M0 220H190L245 275H410"/>
+    <path d="M810 0V52L870 112H1200"/>
+    <path d="M920 300V250L980 190H1200"/>
+    <path d="M690 0V40L740 90H870"/>
+    <path d="M430 300V255L480 205H610"/>
+  </g>
+  <g transform="translate(92 62)" filter="url(#glow)">
+    <rect x="0" y="0" width="172" height="172" rx="38" fill="#0b3028" stroke="#39d98a" stroke-width="3"/>
+    <path d="M38 105C38 63 68 35 126 27C123 82 98 126 55 137C43 129 38 118 38 105Z" fill="url(#accent)"/>
+    <path d="M48 139C72 106 94 82 128 51" fill="none" stroke="#e7fff1" stroke-width="7" stroke-linecap="round"/>
+    <path d="M93 88L118 89M78 105L101 108" stroke="#e7fff1" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <circle cx="137" cy="132" r="7" fill="#b9ffd4"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="320" y="142" font-size="76" font-weight="700" letter-spacing="-2" fill="#f2fff8">GreenTech<tspan fill="#4de69a">UP</tspan></text>
+    <text x="325" y="190" font-size="22" font-weight="600" letter-spacing="4" fill="#9bb8aa">NATIVE WINDOWS GRAPHICS TOOLKIT</text>
+    <text x="325" y="235" font-size="17" letter-spacing="1.4" fill="#6e9481">DX11 DIAGNOSTICS  ·  D3D11ON12 RESEARCH  ·  FRAME-TIME ENGINEERING</text>
+  </g>
+  <g fill="#5de6a1" opacity="0.75">
+    <circle cx="1070" cy="68" r="4"/>
+    <circle cx="1100" cy="68" r="4"/>
+    <circle cx="1130" cy="68" r="4"/>
+    <circle cx="1070" cy="98" r="4"/>
+    <circle cx="1100" cy="98" r="4"/>
+    <circle cx="1130" cy="98" r="4"/>
+  </g>
+</svg>
