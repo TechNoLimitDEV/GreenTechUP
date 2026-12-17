@@ -10,4 +10,4 @@ GreenTechUP currently uses ModernCore as an architectural reference only and doe
 
 ## Choosing a project license
 
-Before the first public binary release, the repository owner should select a license that matches the intended distribution and reuse policy, then add the complete license text and update the README badges. Do not describe the project as open source until a suitable license is present.
+Before publishing further binary releases, the repository owner should select a license that matches the intended distribution and reuse policy, then add the complete license text and update the README badges. The v0.3.0 release was published while the project license remained unselected; this does not grant third parties permission to redistribute or modify the code. Do not describe the project as open source until a suitable license is present.
