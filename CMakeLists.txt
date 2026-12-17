@@ -21,7 +21,7 @@ target_compile_definitions(GreenTechUP PRIVATE
     NOMINMAX
     UNICODE
     _UNICODE
-    GREENTECHUP_VERSION=L"${PROJECT_VERSION}"
+    GREENTECHUP_VERSION=L\"${PROJECT_VERSION}\"
 )
 
 target_include_directories(GreenTechUP PRIVATE src)
