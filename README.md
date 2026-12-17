@@ -23,7 +23,7 @@ GreenTechUP is a Windows diagnostics and graphics-renderer research toolkit for 
 
 The project first identifies the exact game executable, process architecture, and graphics modules. This matters because ModernCore targets the legacy GTA: San Andreas Direct3D 9 renderer and bridges it to Direct3D 11.1, while a generic D3D11-to-D3D12 wrapper is not a universal performance upgrade.
 
-## Desktop launcher (v0.3.0)
+## Desktop launcher (v0.4.0)
 
 GreenTechUP now includes a self-contained Windows x64 WPF desktop launcher. Users can select or detect the game executable, inspect its architecture and graphics-module evidence, open the guides, and download the original Universal MFG Unlocker v1.7.3 archive with SHA-256 verification.
 
@@ -31,18 +31,23 @@ The installer is built by GitHub Actions and published to [Releases](https://git
 
 The MFG downloader does not install, rename, or copy proxy DLLs into the multiplayer client. GreenTech / CRMP compatibility must be established against the exact executable and server rules first.
 
-## Version 0.3.0
+## Version 0.4.0 — real graphics API experiments
 
-**Diagnostics build**
+**New graphics components**
 
-- Read-only window discovery and process inspection.
-- Reports x86/x64 architecture and loaded D3D9/D3D11/D3D12, DXGI, CUDA, Streamline, and DLSS modules.
-- Optional reversible ABOVE_NORMAL process-priority experiment.
-- Optional CUDA / D3D11 texture-interoperability test.
-- Explicit D3D11On12 capability probe.
-- Russian and English startup and benchmarking instructions.
+- WPF-integrated WebGPU Renderer Lab powered by Microsoft Edge WebView2. It requests a real WebGPU adapter/device, compiles a WGSL shader, submits render commands, and displays a continuously rendered GPU test surface.
+- Native D3D9On12 probe. It loads the Windows system `d3d9.dll`, calls `Direct3DCreate9On12`, creates a private hidden D3D9 device, queries `IDirect3DDevice9On12`, retrieves the underlying `ID3D12Device`, renders a test triangle, and attempts to unwrap the D3D9 back buffer to an `ID3D12Resource`.
+- New launcher actions for opening the WebGPU lab and running the D3D9On12 probe.
+- Existing read-only process/window inspection, D3D11On12 and optional CUDA diagnostics remain available.
 
-**This release does not inject into GreenTech, replace its renderer, or guarantee an FPS increase.** It establishes the target-specific evidence needed to build a compatible renderer module safely.
+**Important scope limits**
+
+- The WebGPU lab is a separate test surface inside GreenTechUP. It does not render GreenTech's scene, access its swap chain, or replace the game's renderer.
+- The D3D9On12 probe creates its own private test device. It does not redirect or attach to the running GreenTech process and does not install a proxy DLL.
+- DLSS Super Resolution, DLSS Frame Generation, Streamline, and NVIDIA Reflex are **not integrated into the GreenTech renderer** in v0.4.0. Correct depth, motion vectors, frame constants, and engine-owned resources are still required.
+- No GreenTech compatibility or FPS uplift is claimed until the exact live client and its rendering path are tested.
+
+The goal of v0.4.0 is to establish real, measurable graphics API execution in the desktop application while keeping game integration opt-in and evidence-driven.
 
 ## Technical direction
 

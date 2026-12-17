@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(GreenTechUP
-    VERSION 0.3.0
-    DESCRIPTION "GreenTech RolePlay graphics diagnostics and desktop launcher"
+    VERSION 0.4.0
+    DESCRIPTION "GreenTech RolePlay graphics diagnostics, WebGPU lab, and D3D9On12 research"
     LANGUAGES CXX
 )
 
@@ -15,6 +15,7 @@ option(GREENTECHUP_ENABLE_CUDA "Build the optional CUDA / D3D11 interop diagnost
 add_executable(GreenTechUPDiagnostics
     src/main.cpp
     src/graphics/d3d11on12_probe.cpp
+    src/graphics/d3d9on12_probe.cpp
     src/diagnostics/window_discovery.cpp
     src/diagnostics/process_inspection.cpp
 )
@@ -36,7 +37,7 @@ target_compile_definitions(GreenTechUPDiagnostics PRIVATE
 )
 
 target_include_directories(GreenTechUPDiagnostics PRIVATE src)
-target_link_libraries(GreenTechUPDiagnostics PRIVATE d3d11 d3d12 dxgi)
+target_link_libraries(GreenTechUPDiagnostics PRIVATE d3d9 d3d11 d3d12 dxgi)
 
 set_target_properties(GreenTechUPDiagnostics PROPERTIES
     OUTPUT_NAME "GreenTechUP-Diagnostics"

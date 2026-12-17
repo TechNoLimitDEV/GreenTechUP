@@ -11,7 +11,7 @@ on:
       version:
         description: "Release version without the leading v"
         required: true
-        default: "0.3.0"
+        default: "0.4.0"
         type: string
 
 permissions:
@@ -74,7 +74,12 @@ jobs:
           Copy-Item README_RU.md artifacts/
           Copy-Item docs/LAUNCHER_RU.md artifacts/
           Copy-Item docs/LAUNCHER_EN.md artifacts/
-          Compress-Archive -Path artifacts/publish/GreenTechUP.exe, artifacts/GreenTechUP-Diagnostics.exe, artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md -DestinationPath "artifacts/GreenTechUP-portable-$($env:RELEASE_TAG)-windows-x64.zip" -Force
+          New-Item -ItemType Directory -Force -Path artifacts/portable | Out-Null
+          Copy-Item artifacts/publish/GreenTechUP.exe artifacts/portable/
+          Copy-Item artifacts/publish/webgpu artifacts/portable/webgpu -Recurse -Force
+          Copy-Item artifacts/GreenTechUP-Diagnostics.exe artifacts/portable/
+          Copy-Item artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md artifacts/portable/
+          Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-$($env:RELEASE_TAG)-windows-x64.zip" -Force
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:RELEASE_VERSION" "installer/GreenTechUP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
           $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip)$' }
@@ -101,7 +106,7 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           name: GreenTechUP ${{ env.RELEASE_TAG }}
-          body_path: docs/releases/v0.3.0.md
+          body_path: docs/releases/v0.4.0.md
           token: ${{ secrets.GH_RELEASE_TOKEN || github.token }}
           files: |
             artifacts/GreenTechUP-Setup-*-windows-x64.exe

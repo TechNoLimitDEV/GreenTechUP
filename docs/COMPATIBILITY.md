@@ -17,6 +17,15 @@ GreenTech is a custom CRMP client, so compatibility cannot be assumed even thoug
 
 ModernCore's current source license is CC BY-NC-SA 4.0. GreenTechUP has not copied ModernCore source files in this milestone. Any future adapted source must preserve upstream attribution, non-commercial restrictions, and ShareAlike requirements.
 
+## v0.4.0 graphics experiments
+
+GreenTechUP now includes two real API-level tests, neither of which attaches to the game:
+
+- **WebGPU Renderer Lab:** renders a shader-driven test surface in a separate WebView2 window. It confirms WebGPU adapter/device/pipeline execution in GreenTechUP, not in GreenTech.
+- **D3D9On12 probe:** creates a private D3D9 device through the Windows D3D9On12 entry point and checks the D3D9-to-D3D12 resource mapping interface. It does not redirect the game's D3D9 calls.
+
+No proxy DLL is installed or shipped as a game renderer replacement. DLSS/Streamline/Reflex are not integrated into the GreenTech renderer. A real game integration remains blocked on the exact live executable, active renderer, process architecture, resource/presentation path, and explicit permission from the game operator.
+
 ## Required target evidence
 
 Before enabling a renderer bridge, collect:
@@ -30,8 +39,9 @@ Before enabling a renderer bridge, collect:
 
 Use:
 
-    GreenTechUP.exe --list-windows
-    GreenTechUP.exe --inspect-pid <PID>
+    GreenTechUP-Diagnostics.exe --list-windows
+    GreenTechUP-Diagnostics.exe --inspect-pid <PID>
+    GreenTechUP-Diagnostics.exe --d3d9on12-probe
 
 The current inspector is read-only and does not attach to process memory.
 

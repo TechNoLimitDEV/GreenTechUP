@@ -48,8 +48,13 @@ jobs:
           Copy-Item README_RU.md artifacts/
           Copy-Item docs/LAUNCHER_RU.md artifacts/
           Copy-Item docs/LAUNCHER_EN.md artifacts/
-          Compress-Archive -Path artifacts/publish/GreenTechUP.exe, artifacts/GreenTechUP-Diagnostics.exe, artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md -DestinationPath "artifacts/GreenTechUP-portable-v0.3.0-windows-x64.zip" -Force
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=0.3.0" "installer/GreenTechUP.iss"
+          New-Item -ItemType Directory -Force -Path artifacts/portable | Out-Null
+          Copy-Item artifacts/publish/GreenTechUP.exe artifacts/portable/
+          Copy-Item artifacts/publish/webgpu artifacts/portable/webgpu -Recurse -Force
+          Copy-Item artifacts/GreenTechUP-Diagnostics.exe artifacts/portable/
+          Copy-Item artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md artifacts/portable/
+          Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-v0.4.0-windows-x64.zip" -Force
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=0.4.0" "installer/GreenTechUP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
           $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip)$' }
           $lines = foreach ($file in $files) {
@@ -74,12 +79,13 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: GreenTechUP-v0.3.0-windows-x64
+          name: GreenTechUP-v0.4.0-windows-x64
           path: |
-            artifacts/GreenTechUP-Setup-0.3.0-windows-x64.exe
-            artifacts/GreenTechUP-portable-v0.3.0-windows-x64.zip
+            artifacts/GreenTechUP-Setup-0.4.0-windows-x64.exe
+            artifacts/GreenTechUP-portable-v0.4.0-windows-x64.zip
             artifacts/SHA256SUMS.txt
             artifacts/publish/GreenTechUP.exe
+            artifacts/publish/webgpu/**
             build/bin/Release/GreenTechUP-Diagnostics.exe
           if-no-files-found: error
           retention-days: 30

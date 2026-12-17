@@ -14,6 +14,9 @@ The roadmap is evidence-driven. The GreenTech client is a custom CRMP build, so 
 
 ## Phase 1 — Confirm the real client
 
+The v0.4.0 API labs do not complete this phase. They run outside the game and must not be treated as evidence that GreenTech itself uses WebGPU or D3D9On12.
+
+
 - [ ] Obtain --list-windows output from a live GreenTech session.
 - [ ] Obtain --inspect-pid <PID> output.
 - [ ] Confirm executable file version and x86/x64 architecture.

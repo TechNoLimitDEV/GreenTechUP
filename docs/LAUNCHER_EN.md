@@ -17,6 +17,17 @@ The installer contains the graphical launcher and the diagnostics utility. No co
 4. Review the process architecture, Direct3D, and NVIDIA component report.
 5. Use the official GreenTech launcher whenever it is required for server authentication. The Launch selected EXE button starts only the file selected by the user; it does not bypass the normal login flow.
 
+## WebGPU Renderer Lab and D3D9On12
+
+The launcher includes two separate graphics tests:
+
+1. **Open WebGPU renderer lab** opens the built-in WebGPU lab. It compiles a WGSL shader and executes a real render pass on the selected WebGPU adapter, when the installed WebView2 Runtime and GPU driver support it. The lab displays adapter information and the frame rate of its own test surface.
+2. **Probe D3D9 → D3D12** runs a private Windows D3D9On12 test. It creates its own hidden D3D9 device and checks whether the D3D12 interop interface is available.
+
+The WebGPU lab requires the Microsoft Edge WebView2 Evergreen Runtime and a compatible graphics driver. If the Runtime is missing, install it from Microsoft's official page: https://developer.microsoft.com/microsoft-edge/webview2/.
+
+**Both tests are separate from GreenTech.** They do not access the game's swap chain, inject into its process, install a proxy DLL, or replace the game renderer. DLSS / Frame Generation are not enabled in GreenTech.
+
 ## Universal MFG Unlocker 1.7.3
 
 GreenTechUP can download the original MFG Unlocker archive from the author's official GitHub release and verify its SHA-256 checksum. The archive is saved under LocalAppData/GreenTechUP/downloads.

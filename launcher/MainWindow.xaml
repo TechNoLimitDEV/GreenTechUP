@@ -51,7 +51,7 @@
                 <TextBlock Text="Graphics companion for GreenTech RolePlay" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="1,3,0,0"/>
             </StackPanel>
             <Border Grid.Column="1" Background="#172B49" BorderBrush="#355783" BorderThickness="1" CornerRadius="12" Padding="13,7" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.3.0  ·  WINDOWS x64" FontSize="11" FontWeight="Bold" Foreground="#BBD1FF"/>
+                <TextBlock Text="VERSION 0.4.0  ·  WINDOWS x64" FontSize="11" FontWeight="Bold" Foreground="#BBD1FF"/>
             </Border>
         </Grid>
 
@@ -78,6 +78,10 @@
                         <Button Content="Launch selected EXE" Click="Launch_Click"/>
                         <Button Content="Open game folder" Click="OpenFolder_Click"/>
                     </WrapPanel>
+                    <WrapPanel Margin="0,4,0,0">
+                        <Button Content="Open WebGPU renderer lab" Click="OpenWebGpuLab_Click"/>
+                        <Button Content="Probe D3D9 → D3D12" Click="RunD3D9On12Probe_Click"/>
+                    </WrapPanel>
                     <TextBlock Text="Tip: if GreenTech requires its own launcher, start the game there first and use Detect running game."
                                TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
                 </StackPanel>
@@ -85,15 +89,15 @@
 
             <Border Grid.Column="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="20" Margin="10,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="NVIDIA · FRAME GENERATION" FontSize="11" FontWeight="Bold" Foreground="#83AFFF"/>
+                    <TextBlock Text="NVIDIA · DLSS / MFG STATUS" FontSize="11" FontWeight="Bold" Foreground="#83AFFF"/>
                     <TextBlock Text="Universal MFG Unlocker 1.7.3" FontSize="19" FontWeight="SemiBold" Margin="0,8,0,4"/>
                     <TextBlock x:Name="MfgStatusText" Text="Compatibility has not been checked yet." FontSize="13" Foreground="#FFD58A" TextWrapping="Wrap" Margin="0,0,0,8"/>
                     <TextBlock x:Name="MfgDetailsText"
-                               Text="DLSS MFG needs an existing Streamline Frame Generation integration. The upstream mod is x64-only and unsupported in games with anti-cheat."
+                               Text="DLSS Frame Generation is not integrated into GreenTech's renderer. Streamline needs valid depth, motion vectors, frame constants and renderer-owned resources."
                                FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
                     <Button x:Name="DownloadMfgButton" Content="Download verified original v1.7.3" Background="#315EAA" BorderBrush="#4E83D7" Click="DownloadMfg_Click"/>
                     <Button Content="Official MFG instructions" Click="OpenMfgGuide_Click"/>
-                    <TextBlock Text="The original archive is downloaded from the author's GitHub release and SHA-256 verified. GreenTechUP does not silently install or rename proxy DLLs."
+                    <TextBlock Text="The original archive is downloaded from the author's GitHub release and SHA-256 verified. It is not installed into the game automatically."
                                FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>

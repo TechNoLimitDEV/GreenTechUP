@@ -8,7 +8,7 @@ The command-line diagnostic utility is optional and is named GreenTechUP-Diagnos
 
 ## Important
 
-GreenTechUP 0.3.0 is a diagnostics and research build. It **does not replace GreenTech's rendering pipeline**, inject a DLL into the game, or promise a fixed FPS increase.
+GreenTechUP 0.4.0 is a diagnostics and graphics-API research build. It **does not replace GreenTech's rendering pipeline**, inject a DLL into the game, or promise a fixed FPS increase.
 
 GreenTech's official site describes the project as GTA: Criminal Russia / CRMP with its own game bundle, multiplayer component, and launcher. The exact executable, process architecture, and graphics API must therefore be identified on the installed client first.
 
@@ -51,6 +51,19 @@ Save a report:
 The report includes process architecture, executable path, and detected Direct3D 9/11/12, DXGI, CUDA, Streamline, and DLSS modules.
 
 **Important:** a loaded d3d11.dll or dxgi.dll does not prove that it is the active renderer for the game's main scene. Confirming the active device and Present path requires target-specific graphics instrumentation.
+
+## 4A. Real graphics API tests in v0.4.0
+
+The desktop launcher now provides two additional tests:
+
+- **Open WebGPU renderer lab** opens a separate WebView2 surface, requests a WebGPU adapter/device, compiles WGSL, and submits a render pass. Microsoft Edge WebView2 Evergreen Runtime and a compatible GPU driver are required. Official Runtime page: https://developer.microsoft.com/microsoft-edge/webview2/.
+- **Probe D3D9 → D3D12** creates a separate hidden D3D9 device through the Windows D3D9On12 API, retrieves the D3D12 interface, and attempts to expose the back buffer as a D3D12 resource.
+
+The command-line equivalent is:
+
+    .\build\bin\Release\GreenTechUP-Diagnostics.exe --d3d9on12-probe
+
+Both tests run outside the GreenTech process. The WebGPU lab is not connected to the game's swap chain, and the D3D9On12 probe does not redirect calls from the running client. These tests confirm API availability on the PC only; they do not prove game compatibility or FPS gains.
 
 ## 5. Temporary CPU scheduling profile
 

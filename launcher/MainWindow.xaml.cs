@@ -31,8 +31,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        AppendReport("GreenTechUP 0.3.0 desktop launcher initialized.");
+        AppendReport("GreenTechUP 0.4.0 desktop launcher initialized.");
         AppendReport("Compatibility scans are read-only. No process injection or game-file modification is performed.");
+        AppendReport("WebGPU Renderer Lab uses a separate test surface; it is not the game's renderer.");
+        AppendReport("D3D9On12 probe creates a private hidden test device; it does not attach to GreenTech.");
     }
 
     private void Browse_Click(object sender, RoutedEventArgs e)
@@ -134,6 +136,13 @@ public partial class MainWindow : Window
             report.AppendLine($"  Streamline sl.*:  {YesNo(hasStreamline)}");
             report.AppendLine($"  DLSS-G runtime:   {YesNo(hasDlssFg)}");
             report.AppendLine($"  Loaded modules enumerated: {(loadedModules.Count > 0 ? "yes" : "no / process not running")}");
+            report.AppendLine();
+            report.AppendLine("GRAPHICS INTEGRATION STATUS");
+            report.AppendLine("---------------------------");
+            report.AppendLine("  WebGPU: separate renderer lab only; not connected to the game swap chain.");
+            report.AppendLine("  D3D9On12: run the dedicated private-device probe to test Windows mapping support.");
+            report.AppendLine("  DLSS Frame Generation: NOT integrated into the GreenTech renderer.");
+            report.AppendLine("  No game renderer replacement, proxy DLL, or FPS uplift is claimed.");
             report.AppendLine();
             report.AppendLine("UNIVERSAL MFG UNLOCKER 1.7.3");
             report.AppendLine("---------------------------");
@@ -258,6 +267,62 @@ public partial class MainWindow : Window
         {
             DownloadMfgButton.IsEnabled = true;
             DownloadMfgButton.Content = "Download verified original v1.7.3";
+        }
+    }
+
+    private void OpenWebGpuLab_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new WebGpuLabWindow { Owner = this };
+        window.Show();
+    }
+
+    private async void RunD3D9On12Probe_Click(object sender, RoutedEventArgs e)
+    {
+        var diagnosticsPath = Path.Combine(AppContext.BaseDirectory, "GreenTechUP-Diagnostics.exe");
+        if (!File.Exists(diagnosticsPath))
+        {
+            MessageBox.Show(this,
+                "GreenTechUP-Diagnostics.exe was not found beside the launcher. Repair or reinstall GreenTechUP.",
+                "D3D9On12 probe", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        SetStatus("Running a private D3D9On12 test device. The game is not being accessed.");
+        try
+        {
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = diagnosticsPath,
+                Arguments = "--d3d9on12-probe",
+                WorkingDirectory = AppContext.BaseDirectory,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(startInfo);
+            if (process is null)
+                throw new InvalidOperationException("The diagnostics process could not be started.");
+
+            var standardOutput = process.StandardOutput.ReadToEndAsync();
+            var standardError = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+
+            var output = await standardOutput;
+            var error = await standardError;
+            ReportTextBox.Text = string.IsNullOrWhiteSpace(error)
+                ? output
+                : output + Environment.NewLine + "ERRORS:" + Environment.NewLine + error;
+
+            SetStatus(process.ExitCode == 0
+                ? "D3D9On12 mapping probe completed. This does not certify GreenTech compatibility or FPS gains."
+                : $"D3D9On12 probe returned exit code {process.ExitCode}.");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "D3D9On12 probe failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            SetStatus("D3D9On12 probe failed.");
         }
     }
 
