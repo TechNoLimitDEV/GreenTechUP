@@ -21,7 +21,7 @@ GreenTech's official site describes the project as GTA: Criminal Russia / CRMP w
 
 ## 2. Build GreenTechUP
 
-Requirements: Windows 10/11, Visual Studio 2022 with Desktop development with C++, Windows SDK, and CMake 3.25+.
+Requirements: Windows 10/11, Visual Studio 2022 with Desktop development with C++, Windows SDK, and CMake 3.25+. Install the .NET 10 SDK as well if you are building the WPF launcher.
 
 From PowerShell in the repository root:
 

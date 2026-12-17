@@ -10,6 +10,7 @@ All notable changes to GreenTechUP are documented here.
 - Native D3D9On12 probe using the Windows system D3D9 runtime; creates a private D3D9 device, queries IDirect3DDevice9On12, retrieves ID3D12Device, renders a test primitive, and attempts back-buffer unwrapping.
 - Launcher buttons for the WebGPU lab and D3D9On12 diagnostics.
 - Updated CI/release packaging to include WebGPU assets and the v0.4.0 version metadata.
+- Migrated the WPF launcher and GitHub Actions to .NET 10 LTS.
 
 ### Scope and safety
 - WebGPU runs in a separate GreenTechUP test window; it is not connected to the GreenTech game swap chain.

@@ -21,7 +21,7 @@ GreenTechUP 0.4.0 — диагностическая и эксперимента
 
 ## 2. Сборка GreenTechUP
 
-Требуются Windows 10/11, Visual Studio 2022 с Desktop development with C++, Windows SDK и CMake 3.25+.
+Требуются Windows 10/11, Visual Studio 2022 с Desktop development with C++, Windows SDK и CMake 3.25+. Для сборки WPF-лаунчера также установите .NET 10 SDK.
 
 В PowerShell из корня репозитория:
 
