@@ -26,7 +26,7 @@ The long-term goal is to provide a small launcher and an in-process native runti
 
 ## Design goals
 
-- **No ASI dependency.** The intended integration is a native Windows runtime, not an \`.asi\` plugin and not an ASI loader.
+- **No ASI dependency.** The intended integration is a native Windows runtime, not an ASI plugin and not an ASI loader.
 - **Measure before optimizing.** Record CPU/GPU frame times, frame pacing, adapter capabilities, and present behavior before making performance claims.
 - **Native DX11 compatibility first.** Preserve a safe Direct3D 11 fallback whenever a translated path is unavailable or unstable.
 - **Evaluate D3D11On12.** Test Microsoft's D3D11-on-12 interop path as a possible backend. It is not a universal switch and requires interception or cooperation at device/swap-chain creation.
@@ -59,7 +59,7 @@ The exact attachment mechanism depends on the target executable, process protect
 
 ### 2. Direct3D 11 over Direct3D 12
 
-Microsoft's \`D3D11On12CreateDevice\` can expose a D3D11 device backed by a D3D12 device and command queue. This is a possible foundation for a compatibility bridge, but it does not automatically convert an already-running D3D11 application.
+Microsoft's D3D11On12CreateDevice API can expose a D3D11 device backed by a D3D12 device and command queue. This is a possible foundation for a compatibility bridge, but it does not automatically convert an already-running D3D11 application.
 
 A transparent implementation must correctly handle device creation, DXGI swap-chain ownership, resource wrapping, synchronization, resize/device-loss events, and application-specific assumptions. It must retain a native-D3D11 fallback.
 
@@ -78,12 +78,10 @@ WebGPU is not used as a pretend DX11-to-DX12 switch. It has a different resource
 
 ### Configure and build
 
-\`\`\`powershell
-cmake -S . -B build -A x64
-cmake --build build --config Release
-\`\`\`
+    cmake -S . -B build -A x64
+    cmake --build build --config Release
 
-The diagnostics executable is produced under \`build/bin/Release/\` (or the equivalent configuration output directory).
+The diagnostics executable is produced under **build/bin/Release/** (or the equivalent configuration output directory).
 
 ## Releases
 

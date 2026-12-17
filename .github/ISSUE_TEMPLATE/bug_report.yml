@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a reproducible crash, regression, or incorrect diagnostic result.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search existing issues before creating a new report. Never attach passwords, access tokens, or private data.
+  - type: input
+    id: version
+    attributes:
+      label: GreenTechUP version / commit
+      placeholder: "0.1.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware and driver
+      description: GPU model, driver version, CPU, and RAM.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps and expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Remove personal information before sharing.
+    validations:
+      required: false
