@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+    branches:
+      - "release/**"
   workflow_dispatch:
     inputs:
       version:
@@ -35,8 +37,59 @@ jobs:
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             $tag = $env:GITHUB_REF_NAME
-          } else {
+          } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
             $tag = "v$($env:INPUT_VERSION)"
+          } else {
+            if ($env:GITHUB_REF_NAME -notmatch '^release/v\d+\.\d+\.\d+          $version = $tag.TrimStart('v')
+          "RELEASE_TAG=$tag" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_VERSION=$version" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configure native diagnostics
+        run: cmake -S . -B build -A x64
+
+      - name: Build native diagnostics
+        run: cmake --build build --config Release --parallel
+
+      - name: Publish self-contained desktop launcher
+        run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows installer and portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Copy-Item build/bin/Release/GreenTechUP-Diagnostics.exe artifacts/
+          Copy-Item README.md artifacts/
+          Copy-Item README_RU.md artifacts/
+          Copy-Item docs/LAUNCHER_RU.md artifacts/
+          Copy-Item docs/LAUNCHER_EN.md artifacts/
+          Compress-Archive -Path artifacts/publish/GreenTechUP.exe, artifacts/GreenTechUP-Diagnostics.exe, artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md -DestinationPath "artifacts/GreenTechUP-portable-$($env:RELEASE_TAG)-windows-x64.zip" -Force
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:RELEASE_VERSION" "installer/GreenTechUP.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip)$' }
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($file.Name)"
+          }
+          $lines | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: GreenTechUP ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          files: |
+            artifacts/GreenTechUP-Setup-*-windows-x64.exe
+            artifacts/GreenTechUP-portable-*-windows-x64.zip
+            artifacts/SHA256SUMS.txt
+) {
+              throw "Release branches must use release/vMAJOR.MINOR.PATCH."
+            }
+            $tag = $env:GITHUB_REF_NAME.Substring('release/'.Length)
           }
           $version = $tag.TrimStart('v')
           "RELEASE_TAG=$tag" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
