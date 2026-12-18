@@ -1,10 +1,16 @@
 # GreenTechUP launcher guide (English)
 
+## Live processing
+
+Select a borderless window, D3D12 or Vulkan output, and a filter. Use G for off, blending or block motion interpolation, X for a maximum of 2×, 3× or 4× and F for bilinear, nearest, Catmull–Rom, Lanczos 3, AMD FSR 1 (EASU + RCAS) or NVIDIA Image Scaling. Sharpness controls FSR and NIS. NIS supports 1–2× scaling on both axes. Out-of-range NIS and FSR downsampling fall back to Lanczos 3.
+
+D3D11 compute processes Windows Graphics Capture frames before CPU staging and SDL3 D3D12/Vulkan presentation. The title reports input and submitted output FPS. Display refresh with VSync and missed deadlines limit interpolation. The game keeps its own API and simulation rate. Extra latency, ghosting and UI artifacts are possible. No built-in DLSS or FSR 3 FG. The Steam shortcut opens separately installed Lossless Scaling for LS1 and LSFG. Stop this viewer before using it.
+
 ## Window capture · DirectX 12 and Vulkan
 
 Start a borderless game, refresh the window list, select the game, choose a renderer and filter, then start capture. Stop and restart to change the API. In the viewer, F11 toggles fullscreen, F switches filtering, V toggles VSync, Space pauses and Esc closes the viewer. Focus the source window for game input.
 
-Windows Graphics Capture feeds a separate SDL3 viewer through a CPU staging copy. Expect additional latency and GPU load. The game keeps its own renderer. Frame generation remains a WebGPU Lab demonstration. Requires Windows 10 1903 or later and a compatible driver. Minimized, protected and exclusive fullscreen windows may not produce frames.
+Windows Graphics Capture feeds a separate SDL3 viewer through a CPU staging copy. Expect additional latency and GPU load. The game keeps its own renderer. Requires Windows 10 1903 or later and a compatible driver. Minimized, protected and exclusive fullscreen windows may not produce frames.
 
 ## Install
 

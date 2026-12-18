@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.5.0"
+  #define AppVersion "0.6.0"
 #endif
 
 #define AppName "GreenTechUP"
@@ -40,6 +40,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
+Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\build\bin\Release\GreenTechUP-Capture.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\bin\Release\SDL3.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build\bin\Release\SDL3-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion

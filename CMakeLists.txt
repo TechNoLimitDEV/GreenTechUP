@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(GreenTechUP
-    VERSION 0.5.0
+    VERSION 0.6.0
     DESCRIPTION "GreenTech RolePlay graphics diagnostics, WebGPU lab, and D3D9On12 research"
     LANGUAGES CXX
 )
@@ -77,3 +77,5 @@ set_target_properties(GreenTechUP-Capture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$
 add_custom_command(TARGET GreenTechUP-Capture POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdlvc_SOURCE_DIR}/lib/x64/SDL3.dll" "$<TARGET_FILE_DIR:GreenTechUP-Capture>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdlvc_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:GreenTechUP-Capture>/SDL3-LICENSE.txt")
+
+include(src/fx/shaders.cmake)

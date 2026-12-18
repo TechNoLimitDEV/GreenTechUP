@@ -76,7 +76,7 @@
    <StackPanel Orientation="Horizontal">
     <TextBlock Text="GreenTech" FontSize="25" FontWeight="Bold" Margin="14,4,0,0"/>
     <TextBlock Text="UP" FontSize="25" FontWeight="Bold" Foreground="#61EDBC" Margin="0,4,0,0"/>
-    <TextBlock Text="0.5.0" Foreground="#8298B2" Margin="14,14,0,0" FontSize="13"/>
+    <TextBlock Text="0.6.0" Foreground="#8298B2" Margin="14,14,0,0" FontSize="13"/>
    </StackPanel>
   </DockPanel>
   <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
@@ -88,9 +88,9 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel TextElement.Foreground="#F3F7FB">
       <TextBlock Text="Вывод изображения" FontSize="30" FontWeight="SemiBold"/>
-      <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,22" Text="GreenTechUP показывает копию выбранного окна. Графический API самой игры остаётся прежним."/>
+      <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,22" Text="Выберите окно игры без рамки. Фильтры и генерация работают в окне вывода GreenTechUP."/>
       <Grid>
-       <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.28*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
        <Border Style="{StaticResource Card}">
         <StackPanel>
          <TextBlock Text="Окно приложения" FontWeight="SemiBold" Margin="0,0,0,10"/>
@@ -98,17 +98,26 @@
           <Button DockPanel.Dock="Right" Content="Обновить" Click="RefreshWindows" Margin="10,0,0,0"/>
           <ComboBox x:Name="Sources" DisplayMemberPath="Title" VerticalContentAlignment="Center" Padding="10" Foreground="#101B28"/>
          </DockPanel>
-         <TextBlock Text="Рендерер вывода" FontWeight="SemiBold" Margin="0,22,0,10"/>
+         <TextBlock Text="Рендерер вывода" FontWeight="SemiBold" Margin="0,16,0,10"/>
          <UniformGrid Columns="2">
           <RadioButton IsChecked="True" GroupName="api" Content="DirectX 12"/>
           <RadioButton x:Name="Vulkan" GroupName="api" Content="Vulkan"/>
          </UniformGrid>
-         <TextBlock Text="Масштабирование" FontWeight="SemiBold" Margin="0,22,0,10"/>
-         <UniformGrid Columns="2">
-          <RadioButton GroupName="scale" IsChecked="True" Content="Билинейное"/>
-          <RadioButton GroupName="scale" x:Name="Nearest" Content="Ближайший пиксель"/>
-         </UniformGrid>
-         <WrapPanel Margin="0,22,0,24">
+         <TextBlock Text="Масштабирование" FontWeight="SemiBold" Margin="0,16,0,10"/>
+         <ComboBox x:Name="ScaleMethod" SelectedIndex="0" Padding="10" Foreground="#0D1927">
+          <ComboBoxItem Content="Билинейное"/>
+          <ComboBoxItem Content="Ближайший пиксель"/>
+          <ComboBoxItem Content="Бикубическое · Catmull–Rom"/>
+          <ComboBoxItem Content="Lanczos 3"/>
+          <ComboBoxItem Content="AMD FSR 1 · EASU + RCAS"/>
+          <ComboBoxItem Content="NVIDIA Image Scaling · NIS"/>
+         </ComboBox>
+         <DockPanel Margin="0,14,0,0">
+          <TextBlock Text="Резкость FSR / NIS" Margin="0,0,14,0"/>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding ElementName=Sharp, Path=Value}" Width="36" TextAlignment="Right"/>
+          <Slider x:Name="Sharp" Value="50" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"/>
+         </DockPanel>
+         <WrapPanel Margin="0,16,0,18">
           <CheckBox x:Name="SyncFrames" IsChecked="True" Content="VSync" Margin="0,0,28,0"/>
           <CheckBox x:Name="FullScreen" Content="На весь экран"/>
          </WrapPanel>
@@ -117,16 +126,23 @@
        </Border>
        <Border Grid.Column="2" Style="{StaticResource Card}">
         <StackPanel>
-         <TextBlock Text="Управление" FontWeight="SemiBold" FontSize="19"/>
-         <TextBlock Style="{StaticResource Caption}" Text="В окне вывода GreenTechUP" Margin="0,4,0,12"/>
-         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="F11" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Во весь экран"/></DockPanel>
-         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="F" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Сменить фильтр"/></DockPanel>
-         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="V" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Переключить VSync"/></DockPanel>
-         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="Space" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Пауза"/></DockPanel>
-         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="Esc" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Закрыть вывод"/></DockPanel>
+         <TextBlock Text="Генерация кадров" FontWeight="SemiBold" FontSize="20"/>
+         <ComboBox x:Name="Generation" SelectedIndex="0" Margin="0,12,0,12" Padding="10" Foreground="#0D1927">
+          <ComboBoxItem Content="Выключена"/>
+          <ComboBoxItem Content="Смешивание кадров"/>
+          <ComboBoxItem Content="Интерполяция движения"/>
+         </ComboBox>
+         <UniformGrid Columns="3">
+          <RadioButton GroupName="rate" Content="×2" IsChecked="True"/>
+          <RadioButton GroupName="rate" x:Name="Triple" Content="×3"/>
+          <RadioButton GroupName="rate" x:Name="Quad" Content="×4"/>
+         </UniformGrid>
+         <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" Text="Множитель задаёт максимум. VSync ограничивает вывод частотой монитора."/>
          <Border Height="1" Background="#2A394B" Margin="0,14"/>
-         <TextBlock Text="Перед запуском" Foreground="#66EBC0" FontWeight="SemiBold"/>
-         <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="Включите в игре оконный режим без рамки. Оставьте исходное окно развёрнутым."/>
+         <TextBlock Foreground="#69EDC2" FontWeight="SemiBold" Text="В окне вывода"/>
+         <TextBlock Style="{StaticResource Caption}" Margin="0,7,0,10" Text="G — метод генерации   ·   X — множитель&#10;F — фильтр   ·   V — VSync   ·   F11 — экран&#10;Пробел — пауза   ·   Esc — выход"/>
+         <Button Content="Открыть Lossless Scaling ↗" Click="OpenLossless"/>
+         <TextBlock Style="{StaticResource Caption}" Margin="0,7,0,0" Text="LS1 и LSFG выбираются в отдельном приложении Steam. Используйте один захват за раз."/>
         </StackPanel>
        </Border>
       </Grid>

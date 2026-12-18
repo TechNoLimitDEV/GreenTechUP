@@ -12,6 +12,8 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include "fx/pipeline.h"
+#include "fx/test.h"
 
 using namespace winrt;
 using namespace winrt::Windows::Graphics::Capture;
@@ -26,7 +28,7 @@ static bool sourceAlive(HWND hwnd, DWORD expected) {
     return GetWindowThreadProcessId(hwnd, &pid) && pid == expected;
 }
 
-static int capture(HWND hwnd, DWORD pid, std::string driver, bool nearest, bool vsync, bool fullscreen) {
+static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vsync, bool fullscreen, int generation, int multiple, float sharpness) {
     if (!sourceAlive(hwnd, pid)) throw std::runtime_error("Source window closed. Refresh the list.");
     if (!GraphicsCaptureSession::IsSupported()) throw std::runtime_error("Windows Graphics Capture unavailable.");
     auto factory = get_activation_factory<GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
@@ -58,7 +60,22 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, bool nearest, bool 
     if (fullscreen) check(SDL_SetWindowFullscreen(window.get(), true));
     check(SDL_SetRenderVSync(r, vsync ? 1 : 0));
     Texture image(nullptr, SDL_DestroyTexture);
-    com_ptr<ID3D11Texture2D> staging;
+    fx::Pipeline effects(device.get(),context.get());
+    constexpr const char* filters[]={"Linear","Nearest","Catmull-Rom","Lanczos3","FSR 1","NIS"};
+    constexpr const char* generators[]={"Off","Blend","Motion"};
+    Uint64 previousStamp=0;
+    int captured=0;
+    auto present=[&]() {
+        int w,h;
+        check(SDL_GetRenderOutputSize(r,&w,&h));
+        if (w<=0 || h<=0 || !image) return;
+        float scale=std::min(float(w)/size.Width,float(h)/size.Height);
+        float dw=size.Width*scale, dh=size.Height*scale;
+        SDL_FRect dst{(w-dw)/2,(h-dh)/2,dw,dh};
+        check(SDL_RenderClear(r));
+        check(SDL_RenderTexture(r,image.get(),nullptr,&dst));
+        check(SDL_RenderPresent(r));
+    };
     session.StartCapture();
     Uint64 last = SDL_GetTicks(), started = last;
     int count = 0;
@@ -74,17 +91,24 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, bool nearest, bool 
                 fullscreen = !fullscreen;
                 check(SDL_SetWindowFullscreen(window.get(), fullscreen));
                 break;
-            case SDLK_SPACE: paused = !paused; break;
+            case SDLK_SPACE: paused = !paused; previousStamp=0; break;
             case SDLK_F:
-                nearest = !nearest;
-                if (image) check(SDL_SetTextureScaleMode(image.get(), nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR));
-                break;
+                filter=(filter+1)%6; break;
+            case SDLK_G:
+                generation=(generation+1)%3; previousStamp=0; break;
+            case SDLK_X:
+                multiple=multiple==4?2:multiple+1; break;
             case SDLK_V:
                 if (SDL_SetRenderVSync(r, vsync ? 0 : 1)) vsync = !vsync;
                 break;
             }
         }
         auto frame = pool.TryGetNextFrame();
+        // Avoid accumulating stale frames if presentation is slower than capture.
+        if (frame) {
+            auto latest=pool.TryGetNextFrame();
+            if (latest) { frame.Close(); frame=std::move(latest); }
+        }
         if (frame && !paused) {
             auto next = frame.ContentSize();
             if (next.Width < 1 || next.Height < 1) { SDL_Delay(16); continue; }
@@ -92,7 +116,7 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, bool nearest, bool 
                 frame.Close();
                 size = next;
                 pool.Recreate(direct, format, 2, size);
-                staging = nullptr;
+                previousStamp=0;
                 image.reset();
                 continue;
             }
@@ -102,47 +126,66 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, bool nearest, bool 
             D3D11_TEXTURE2D_DESC desc{};
             source->GetDesc(&desc);
             if (desc.Width != unsigned(size.Width) || desc.Height != unsigned(size.Height)) continue;
-            if (!staging) {
-                desc.Usage = D3D11_USAGE_STAGING;
-                desc.BindFlags = desc.MiscFlags = 0;
-                desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-                check_hresult(device->CreateTexture2D(&desc, nullptr, staging.put()));
-                image.reset(SDL_CreateTexture(r, SDL_PIXELFORMAT_BGRA32, SDL_TEXTUREACCESS_STREAMING, size.Width, size.Height));
-                check(image != nullptr);
-                check(SDL_SetTextureBlendMode(image.get(), SDL_BLENDMODE_NONE));
-                check(SDL_SetTextureScaleMode(image.get(), nearest ? SDL_SCALEMODE_NEAREST : SDL_SCALEMODE_LINEAR));
+            int width,height;
+            check(SDL_GetRenderOutputSize(r,&width,&height));
+            if (width<1 || height<1) { SDL_Delay(16); previousStamp=0; continue; }
+            const auto stamp=Uint64(frame.SystemRelativeTime().count())*100;
+            const auto interval=stamp>previousStamp ? stamp-previousStamp : 0;
+            const bool continuous=previousStamp && interval>=1000000 && interval<=100000000;
+            previousStamp=stamp;
+            const float scale=std::min(float(width)/size.Width,float(height)/size.Height);
+            const UINT dw=std::max(1,int(std::round(scale*size.Width)));
+            const UINT dh=std::max(1,int(std::round(scale*size.Height)));
+            const auto start=SDL_GetTicksNS();
+            int steps=continuous && generation ? multiple : 1;
+            // Do not queue more VSync presents than fit within a source interval.
+            if (vsync && steps>1) {
+                auto mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window.get()));
+                if (mode && mode->refresh_rate>0)
+                    steps=std::clamp(int(std::round(interval*1e-9*mode->refresh_rate)),1,steps);
             }
-            context->CopyResource(staging.get(), source.get());
-            D3D11_MAPPED_SUBRESOURCE mapped{};
-            check_hresult(context->Map(staging.get(), 0, D3D11_MAP_READ, 0, &mapped));
-            bool uploaded = SDL_UpdateTexture(image.get(), nullptr, mapped.pData, mapped.RowPitch);
-            context->Unmap(staging.get(), 0);
-            check(uploaded);
-            received = true;
+            effects.push(source.get(),desc.Width,desc.Height,steps>1 ? generation : 0);
+            if (!effects.valid) steps=1;
+            frame.Close();
+            ++captured;
+            for (int i=1;i<=steps;i++) {
+                if (i<steps && SDL_GetTicksNS()-start>interval*i/steps) continue;
+                auto& output=effects.render(dw,dh,filter,generation,float(i)/steps,sharpness);
+                const auto pixel=&output==&effects.current ? SDL_PIXELFORMAT_BGRA32 : SDL_PIXELFORMAT_RGBA32;
+                if (!image || image->w!=int(output.w) || image->h!=int(output.h) || image->format!=pixel) {
+                    image.reset(SDL_CreateTexture(r,pixel,SDL_TEXTUREACCESS_STREAMING,output.w,output.h));
+                    check(image!=nullptr);
+                    check(SDL_SetTextureBlendMode(image.get(),SDL_BLENDMODE_NONE));
+                }
+                check(SDL_SetTextureScaleMode(image.get(),filter==1?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR));
+                bool ok=false;
+                effects.read(output,[&](void* data,UINT pitch,DXGI_FORMAT) {
+                    ok=SDL_UpdateTexture(image.get(),nullptr,data,pitch);
+                });
+                check(ok);
+                auto deadline=start+interval*(i-1)/steps;
+                auto tick=SDL_GetTicksNS();
+                if (deadline>tick) SDL_DelayPrecise(deadline-tick);
+                present();
+                ++count;
+            }
+            received=true;
         } else {
-            SDL_Delay(8);
+            if (image && SDL_GetTicks()-last>=1000) present();
+            SDL_Delay(2);
         }
-        if (!received && !paused && SDL_GetTicks() - started > 12000)
+        if (!received && !paused && SDL_GetTicks()-started>12000)
             throw std::runtime_error("No frames. Restore the source window and try borderless mode.");
-        if (image && ((frame && !paused) || SDL_GetTicks() - last >= 1000)) {
-            int w, h;
-            check(SDL_GetRenderOutputSize(r, &w, &h));
-            float scale = std::min(float(w)/size.Width, float(h)/size.Height);
-            float dw = size.Width*scale, dh = size.Height*scale;
-            SDL_FRect dst{(w-dw)/2, (h-dh)/2, dw, dh};
-            check(SDL_RenderClear(r));
-            check(SDL_RenderTexture(r, image.get(), nullptr, &dst));
-            check(SDL_RenderPresent(r));
-            if (frame && !paused) ++count;
-        }
         auto now = SDL_GetTicks();
         if (now - last >= 1000) {
             auto title = "GreenTechUP | " + driver + " | " + (paused ? std::string("Paused") :
-                std::to_string(count*1000/(now-last)) + " FPS") + (nearest ? " | Nearest" : " | Linear") +
-                (vsync ? " | VSync" : "") + " | F11  F  V  Space  Esc";
+                std::to_string(captured*1000/(now-last)) + " in / " + std::to_string(count*1000/(now-last)) + " out FPS")
+                + " | " + filters[effects.actual] + (effects.actual!=filter ? " (fallback)" : "")
+                + " | " + generators[generation] + (generation ? " x"+std::to_string(multiple) : "") +
+                (vsync ? " | VSync" : "") + " | F11  F  G  X  V  Space  Esc";
             SDL_SetWindowTitle(window.get(), title.c_str());
             last = now;
-            count = 0;
+            count = captured = 0;
         }
     }
     session.Close();
@@ -159,10 +202,13 @@ int main(int argc, char** argv) try {
         std::cout << names << std::endl;
         return names.find("vulkan") == names.npos || names.find("direct3d12") == names.npos;
     }
-    if (argc != 7) return 2;
+    if (argc==2 && std::string(argv[1])=="--test-fx") return fx::test();
+    if (argc != 10) return 2;
     init_apartment(apartment_type::multi_threaded);
     int result = capture(reinterpret_cast<HWND>(std::stoull(argv[1])), std::stoul(argv[2]), argv[3],
-        *argv[4]=='1', *argv[5]=='1', *argv[6]=='1');
+        std::clamp(std::stoi(argv[4]),0,5), *argv[5]=='1', *argv[6]=='1',
+        std::clamp(std::stoi(argv[7]),0,2),std::clamp(std::stoi(argv[8]),2,4),
+        std::clamp(std::stoi(argv[9]),0,100)/100.f);
     SDL_Quit();
     return result;
 } catch (hresult_error const& e) {
