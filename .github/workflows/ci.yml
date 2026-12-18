@@ -22,12 +22,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check official Streamline runtime layout
+      - name: Check temporal runtime sources
         shell: pwsh
         run: |
-          $tree=(Invoke-RestMethod https://api.github.com/repos/NVIDIA-RTX/Streamline/git/trees/fbe73ba0dc817da8db877c62038d415816209139?recursive=1).tree
-          $tree | Where-Object { $_.path -match 'sl.interposer.dll$|sl.dlss.dll$|sl.common.dll$|nvngx_dlss.dll$|^LICENSE' } | ForEach-Object { Write-Host $_.path $_.size $_.sha }
-          (Invoke-RestMethod https://api.github.com/repos/NVIDIA-RTX/Streamline/releases/tags/v2.7.2).assets | ForEach-Object { Write-Host $_.browser_download_url }
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/54fbaafdc34716811751bea5032700e78f5a0f33/PrebuiltSignedDLL/amd_fidelityfx_dx12.dll" -OutFile "$env:RUNNER_TEMP/amd.dll"
+          Write-Host "AMD SHA256" (Get-FileHash "$env:RUNNER_TEMP/amd.dll").Hash
+          foreach ($dll in @("sl.interposer.dll","sl.dlss.dll","sl.common.dll","nvngx_dlss.dll")) {
+            try {
+              Invoke-WebRequest "https://media.githubusercontent.com/media/NVIDIA-RTX/Streamline/fbe73ba0dc817da8db877c62038d415816209139/bin/x64/$dll" -OutFile "$env:RUNNER_TEMP/$dll"
+              Write-Host $dll (Get-FileHash "$env:RUNNER_TEMP/$dll").Hash
+            } catch { Write-Warning $_ }
+          }
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
