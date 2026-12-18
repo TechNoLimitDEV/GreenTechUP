@@ -14,8 +14,8 @@ struct Library {
     std::wstring folder;
     void load(const wchar_t* dll) {
         wchar_t path[32768]{};
-        GetModuleFileNameW(nullptr,path,32768);
-        auto dir=std::filesystem::path(path).parent_path()/L"Temporal";
+        if (!GetEnvironmentVariableW(L"LOCALAPPDATA",path,32768)) throw std::runtime_error("LocalAppData unavailable");
+        auto dir=std::filesystem::path(path)/L"GreenTechUP"/L"Temporal"/L"v1";
         folder=dir.wstring();
         handle=LoadLibraryExW((dir/dll).c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!handle) throw std::runtime_error("Missing runtime or dependency: Temporal/"+winrt::to_string(dll));

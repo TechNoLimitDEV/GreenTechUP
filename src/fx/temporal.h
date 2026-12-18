@@ -4,6 +4,7 @@
 #include "temporalMotionCode.h"
 
 namespace fx {
+#define GT_CHECK(call) do { HRESULT hrCheck=(call); if (FAILED(hrCheck)) throw std::runtime_error(std::string(#call)+" HRESULT "+std::to_string(unsigned(hrCheck))); } while (false)
 // Shared GPU textures are owned by D3D11 while in COMMON. Fence the capture
 // writes before D3D12 dispatch and wait for the output before SDL readback.
 struct Shared {
@@ -19,16 +20,16 @@ struct Shared {
         desc.Dimension=D3D12_RESOURCE_DIMENSION_TEXTURE2D;
         desc.Width=w; desc.Height=h; desc.MipLevels=desc.DepthOrArraySize=1;
         desc.SampleDesc.Count=1; desc.Format=format;
-        desc.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-        check_hresult(d->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_SHARED,&desc,
+        desc.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS|D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS;
+        GT_CHECK(d->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_SHARED,&desc,
             D3D12_RESOURCE_STATE_COMMON,nullptr,IID_PPV_ARGS(resource.put())));
         HANDLE handle{};
-        check_hresult(d->CreateSharedHandle(resource.get(),nullptr,GENERIC_ALL,nullptr,&handle));
+        GT_CHECK(d->CreateSharedHandle(resource.get(),nullptr,GENERIC_ALL,nullptr,&handle));
         auto hr=source->OpenSharedResource1(handle,IID_PPV_ARGS(image.texture.put()));
         CloseHandle(handle);
-        check_hresult(hr);
+        GT_CHECK(hr);
         image.w=w; image.h=h;
-        check_hresult(source->CreateUnorderedAccessView(image.texture.get(),nullptr,image.out.put()));
+        GT_CHECK(source->CreateUnorderedAccessView(image.texture.get(),nullptr,image.out.put()));
     }
     void transition(ID3D12GraphicsCommandList* cmd,D3D12_RESOURCE_STATES before,D3D12_RESOURCE_STATES after) {
         D3D12_RESOURCE_BARRIER b{};
@@ -55,30 +56,30 @@ struct Temporal {
     uint64_t serial=0,id=0;
 
     Temporal(Pipeline& p,bool useSR,bool useFG):sr(useSR),fg(useFG) {
-        check_hresult(p.d->QueryInterface(IID_PPV_ARGS(d11.put())));
-        check_hresult(p.c->QueryInterface(IID_PPV_ARGS(c11.put())));
+        GT_CHECK(p.d->QueryInterface(IID_PPV_ARGS(d11.put())));
+        GT_CHECK(p.c->QueryInterface(IID_PPV_ARGS(c11.put())));
         com_ptr<IDXGIAdapter> adapter;
-        check_hresult(d11.as<IDXGIDevice>()->GetAdapter(adapter.put()));
+        GT_CHECK(d11.as<IDXGIDevice>()->GetAdapter(adapter.put()));
         DXGI_ADAPTER_DESC desc{};
-        check_hresult(adapter->GetDesc(&desc));
+        GT_CHECK(adapter->GetDesc(&desc));
         if (sr && desc.VendorId!=0x10de)
             throw std::runtime_error("DLSS requires NVIDIA RTX. Select the high performance GPU for GreenTechUP-Capture.exe.");
         if (sr) dlss.init();
-        check_hresult(D3D12CreateDevice(adapter.get(),D3D_FEATURE_LEVEL_12_0,IID_PPV_ARGS(device.put())));
+        GT_CHECK(D3D12CreateDevice(adapter.get(),D3D_FEATURE_LEVEL_12_0,IID_PPV_ARGS(device.put())));
         if (sr) dlss.bind(device.get());
         D3D12_COMMAND_QUEUE_DESC q{};
-        check_hresult(device->CreateCommandQueue(&q,IID_PPV_ARGS(queue.put())));
-        check_hresult(device->CreateCommandAllocator(q.Type,IID_PPV_ARGS(allocator.put())));
-        check_hresult(device->CreateCommandList(0,q.Type,allocator.get(),nullptr,IID_PPV_ARGS(cmd.put())));
-        check_hresult(cmd->Close());
-        check_hresult(device->CreateFence(0,D3D12_FENCE_FLAG_SHARED,IID_PPV_ARGS(fence.put())));
+        GT_CHECK(device->CreateCommandQueue(&q,IID_PPV_ARGS(queue.put())));
+        GT_CHECK(device->CreateCommandAllocator(q.Type,IID_PPV_ARGS(allocator.put())));
+        GT_CHECK(device->CreateCommandList(0,q.Type,allocator.get(),nullptr,IID_PPV_ARGS(cmd.put())));
+        GT_CHECK(cmd->Close());
+        GT_CHECK(device->CreateFence(0,D3D12_FENCE_FLAG_SHARED,IID_PPV_ARGS(fence.put())));
         HANDLE handle{};
-        check_hresult(device->CreateSharedHandle(fence.get(),nullptr,GENERIC_ALL,nullptr,&handle));
+        GT_CHECK(device->CreateSharedHandle(fence.get(),nullptr,GENERIC_ALL,nullptr,&handle));
         auto hr=d11->OpenSharedFence(handle,IID_PPV_ARGS(sharedFence.put()));
         CloseHandle(handle);
-        check_hresult(hr);
-        check_hresult(p.d->CreateComputeShader(temporalColorCode,sizeof(temporalColorCode),nullptr,colorShader.put()));
-        check_hresult(p.d->CreateComputeShader(temporalMotionCode,sizeof(temporalMotionCode),nullptr,motionShader.put()));
+        GT_CHECK(hr);
+        GT_CHECK(p.d->CreateComputeShader(temporalColorCode,sizeof(temporalColorCode),nullptr,colorShader.put()));
+        GT_CHECK(p.d->CreateComputeShader(temporalMotionCode,sizeof(temporalMotionCode),nullptr,motionShader.put()));
     }
 
     void size(UINT width,UINT height) {
@@ -105,11 +106,11 @@ struct Temporal {
         Params params{p.current.w,p.current.h,w,h,x,y,UINT(reset),0};
         p.run(colorShader,color.image,params,p.current);
         p.run(motionShader,velocity.image,params,reset?p.current:p.vectors);
-        check_hresult(c11->Signal(sharedFence.get(),++serial));
+        GT_CHECK(c11->Signal(sharedFence.get(),++serial));
         c11->Flush();
-        check_hresult(queue->Wait(fence.get(),serial));
-        check_hresult(allocator->Reset());
-        check_hresult(cmd->Reset(allocator.get(),nullptr));
+        GT_CHECK(queue->Wait(fence.get(),serial));
+        GT_CHECK(allocator->Reset());
+        GT_CHECK(cmd->Reset(allocator.get(),nullptr));
         auto list=cmd.get();
         constexpr auto common=D3D12_RESOURCE_STATE_COMMON;
         constexpr auto read=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
@@ -130,12 +131,12 @@ struct Temporal {
         }
         if (sr) upscaled.transition(list,read,common);
         for (auto s:{&color,&depth,&velocity}) s->transition(list,read,common);
-        check_hresult(cmd->Close());
+        GT_CHECK(cmd->Close());
         ID3D12CommandList* lists[]={list};
         queue->ExecuteCommandLists(1,lists);
-        check_hresult(queue->Signal(fence.get(),++serial));
-        check_hresult(fence->SetEventOnCompletion(serial,nullptr));
-        check_hresult(device->GetDeviceRemovedReason());
+        GT_CHECK(queue->Signal(fence.get(),++serial));
+        GT_CHECK(fence->SetEventOnCompletion(serial,nullptr));
+        GT_CHECK(device->GetDeviceRemovedReason());
         ++id;
         return fg && !reset;
     }
@@ -146,7 +147,7 @@ struct Temporal {
 inline int testTemporal() {
     com_ptr<ID3D11Device> d;
     com_ptr<ID3D11DeviceContext> c;
-    check_hresult(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+    GT_CHECK(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,D3D11_CREATE_DEVICE_BGRA_SUPPORT,
         nullptr,0,D3D11_SDK_VERSION,d.put(),nullptr,c.put()));
     Pipeline pipe(d.get(),c.get());
     Image source;
@@ -166,4 +167,5 @@ inline int testTemporal() {
     }
     return 0;
 }
+#undef GT_CHECK
 }
