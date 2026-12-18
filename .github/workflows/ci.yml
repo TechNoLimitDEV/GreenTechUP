@@ -73,41 +73,7 @@ jobs:
           Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-v0.5.0-windows-x64.zip" -Force
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=0.5.0" "installer/GreenTechUP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
-          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png) }
-          $lines = foreach ($file in $files) {
-            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
-            "$hash  $($file.Name)"
-          }
-          $lines | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
-
-      - name: CLI smoke test
-        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --help
-
-      - name: Window discovery smoke test
-        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --list-windows
-
-      - name: Process inspection smoke test
-        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid $PID
-
-      - name: Version smoke test
-        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --version
-
-      - name: Upload complete Windows build
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-artifact@v4
-        with:
-          name: GreenTechUP-v0.5.0-windows-x64
-          path: |
-            artifacts/GreenTechUP-Setup-0.5.0-windows-x64.exe
-            artifacts/GreenTechUP-portable-v0.5.0-windows-x64.zip
-            artifacts/SHA256SUMS.txt
-            artifacts/GreenTechUP.png
-            artifacts/publish/GreenTechUP.exe
-            artifacts/publish/webgpu/**
-            build/bin/Release/GreenTechUP-Diagnostics.exe
-          if-no-files-found: error
-          retention-days: 30
- }
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png)$' }
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($file.Name)"

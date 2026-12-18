@@ -93,39 +93,7 @@ jobs:
           Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-$($env:RELEASE_TAG)-windows-x64.zip" -Force
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:RELEASE_VERSION" "installer/GreenTechUP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
-          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png) }
-          $lines = foreach ($file in $files) {
-            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
-            "$hash  $($file.Name)"
-          }
-          $lines | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
-
-      - name: Preserve release assets as Actions artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: GreenTechUP-${{ env.RELEASE_TAG }}-windows-x64
-          path: |
-            artifacts/GreenTechUP-Setup-*-windows-x64.exe
-            artifacts/GreenTechUP-portable-*-windows-x64.zip
-            artifacts/SHA256SUMS.txt
-            artifacts/GreenTechUP.png
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          target_commitish: ${{ github.sha }}
-          name: GreenTechUP ${{ env.RELEASE_TAG }}
-          body_path: docs/releases/v0.5.0.md
-          token: ${{ secrets.GH_RELEASE_TOKEN || github.token }}
-          files: |
-            artifacts/GreenTechUP-Setup-*-windows-x64.exe
-            artifacts/GreenTechUP-portable-*-windows-x64.zip
-            artifacts/SHA256SUMS.txt
-            artifacts/GreenTechUP.png
- }
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png)$' }
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($file.Name)"
