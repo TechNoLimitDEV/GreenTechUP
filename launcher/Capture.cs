@@ -73,6 +73,17 @@ public partial class MainWindow
         catch (Exception ex) { SetStatus(ex.Message); }
     }
 
+    private void OpenLossless(object sender,RoutedEventArgs e)
+    {
+        if (viewer != null) { SetStatus("Сначала остановите захват GreenTechUP."); return; }
+        try
+        {
+            Process.Start(new ProcessStartInfo("steam://run/993090") { UseShellExecute = true });
+            SetStatus("Выберите LS1 или LSFG в установленной Lossless Scaling.");
+        }
+        catch (Exception ex) { SetStatus("Steam недоступен. " + ex.Message); }
+    }
+
     private async void CaptureClick(object sender, RoutedEventArgs e)
     {
         if (viewer != null) { StopViewer(); return; }
@@ -90,8 +101,12 @@ public partial class MainWindow
         start.ArgumentList.Add(source.Handle.ToString());
         start.ArgumentList.Add(source.Id.ToString());
         start.ArgumentList.Add(api);
-        foreach (var option in new System.Windows.Controls.Primitives.ToggleButton[] { Nearest, SyncFrames, FullScreen })
-            start.ArgumentList.Add(option.IsChecked == true ? "1" : "0");
+        start.ArgumentList.Add(ScaleMethod.SelectedIndex.ToString());
+        start.ArgumentList.Add(SyncFrames.IsChecked == true ? "1" : "0");
+        start.ArgumentList.Add(FullScreen.IsChecked == true ? "1" : "0");
+        start.ArgumentList.Add(Generation.SelectedIndex.ToString());
+        start.ArgumentList.Add(Quad.IsChecked == true ? "4" : Triple.IsChecked == true ? "3" : "2");
+        start.ArgumentList.Add(((int)Sharp.Value).ToString());
         try
         {
             using var child = Process.Start(start) ?? throw new IOException("Не удалось запустить вывод.");

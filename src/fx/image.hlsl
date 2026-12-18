@@ -33,7 +33,7 @@ void motion(uint3 id : SV_DispatchThreadID) {
     float initial = errorAt(center,0);
     float cost = initial;
     if (initial > .008) {
-        [loop] for (int stepSize=8; stepSize>=1; stepSize/=2) {
+        [loop] for (int stepSize=8; stepSize>=1; stepSize>>=1) {
             float2 base = best;
             [loop] for (int j=-1; j<=1; ++j)
             [loop] for (int i=-1; i<=1; ++i) {

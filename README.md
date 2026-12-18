@@ -17,15 +17,21 @@
 
 ---
 
-**[GreenTechUP 0.5.0 · Windows x64](https://github.com/TechNoLimitDEV/GreenTechUP/releases/tag/v0.5.0)**
+**[GreenTechUP 0.6.0 · Windows x64](https://github.com/TechNoLimitDEV/GreenTechUP/releases/tag/v0.6.0)**
 
-![GreenTechUP 0.5.0 · XAML](https://github.com/TechNoLimitDEV/GreenTechUP/releases/download/v0.5.0/GreenTechUP.png)
+![GreenTechUP 0.6.0 · XAML](https://github.com/TechNoLimitDEV/GreenTechUP/releases/download/v0.6.0/GreenTechUP.png)
+
+## Live processing
+
+Select a borderless window, D3D12 or Vulkan output, and a filter. Use G for off, blending or block motion interpolation, X for a maximum of 2×, 3× or 4× and F for bilinear, nearest, Catmull–Rom, Lanczos 3, AMD FSR 1 (EASU + RCAS) or NVIDIA Image Scaling. Sharpness controls FSR and NIS. NIS supports 1–2× scaling on both axes. Out-of-range NIS and FSR downsampling fall back to Lanczos 3.
+
+D3D11 compute processes Windows Graphics Capture frames before CPU staging and SDL3 D3D12/Vulkan presentation. The title reports input and submitted output FPS. Display refresh with VSync and missed deadlines limit interpolation. The game keeps its own API and simulation rate. Extra latency, ghosting and UI artifacts are possible. No built-in DLSS or FSR 3 FG. The Steam shortcut opens separately installed Lossless Scaling for LS1 and LSFG. Stop this viewer before using it.
 
 ## Window capture · DirectX 12 and Vulkan
 
 Start a borderless game, refresh the window list, select the game, choose a renderer and filter, then start capture. Stop and restart to change the API. In the viewer, F11 toggles fullscreen, F switches filtering, V toggles VSync, Space pauses and Esc closes the viewer. Focus the source window for game input.
 
-Windows Graphics Capture feeds a separate SDL3 viewer through a CPU staging copy. Expect additional latency and GPU load. The game keeps its own renderer. Frame generation remains a WebGPU Lab demonstration. Requires Windows 10 1903 or later and a compatible driver. Minimized, protected and exclusive fullscreen windows may not produce frames.
+Windows Graphics Capture feeds a separate SDL3 viewer through a CPU staging copy. Expect additional latency and GPU load. The game keeps its own renderer. Requires Windows 10 1903 or later and a compatible driver. Minimized, protected and exclusive fullscreen windows may not produce frames.
 
 
 ## Overview
@@ -34,7 +40,7 @@ GreenTechUP is a Windows diagnostics and graphics-renderer research toolkit for 
 
 The project first identifies the exact game executable, process architecture, and graphics modules. This matters because ModernCore targets the legacy GTA: San Andreas Direct3D 9 renderer and bridges it to Direct3D 11.1, while a generic D3D11-to-D3D12 wrapper is not a universal performance upgrade.
 
-## Desktop launcher (v0.5.0)
+## Desktop launcher (v0.6.0)
 
 GreenTechUP now includes a self-contained Windows x64 WPF desktop launcher. Users can select or detect the game executable, inspect its architecture and graphics-module evidence, open the guides, and download the original Universal MFG Unlocker v1.7.3 archive with SHA-256 verification.
 

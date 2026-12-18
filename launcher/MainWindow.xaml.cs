@@ -33,7 +33,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         StartGraphicsMenu();
         InitializeCapture();
-        AppendReport("GreenTechUP 0.5.0 desktop launcher initialized.");
+        AppendReport("GreenTechUP 0.6.0 desktop launcher initialized.");
         AppendReport("Compatibility scans are read-only. INI edits require explicit Save in the F12 menu.");
         AppendReport("WebGPU Renderer Lab uses a separate test surface; it is not the game's renderer.");
         AppendReport("D3D9On12 probe creates a private hidden test device; it does not attach to GreenTech.");

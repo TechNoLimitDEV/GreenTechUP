@@ -137,16 +137,17 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
             const UINT dw=std::max(1,int(std::round(scale*size.Width)));
             const UINT dh=std::max(1,int(std::round(scale*size.Height)));
             const auto start=SDL_GetTicksNS();
-            effects.push(source.get(),desc.Width,desc.Height,continuous ? generation : 0);
-            frame.Close();
-            ++captured;
-            int steps=effects.valid ? multiple : 1;
+            int steps=continuous && generation ? multiple : 1;
             // Do not queue more VSync presents than fit within a source interval.
             if (vsync && steps>1) {
                 auto mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window.get()));
                 if (mode && mode->refresh_rate>0)
                     steps=std::clamp(int(std::round(interval*1e-9*mode->refresh_rate)),1,steps);
             }
+            effects.push(source.get(),desc.Width,desc.Height,steps>1 ? generation : 0);
+            if (!effects.valid) steps=1;
+            frame.Close();
+            ++captured;
             for (int i=1;i<=steps;i++) {
                 if (i<steps && SDL_GetTicksNS()-start>interval*i/steps) continue;
                 auto& output=effects.render(dw,dh,filter,generation,float(i)/steps,sharpness);
@@ -164,7 +165,7 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
                 check(ok);
                 auto deadline=start+interval*(i-1)/steps;
                 auto tick=SDL_GetTicksNS();
-                if (!vsync && deadline>tick) SDL_DelayPrecise(deadline-tick);
+                if (deadline>tick) SDL_DelayPrecise(deadline-tick);
                 present();
                 ++count;
             }
