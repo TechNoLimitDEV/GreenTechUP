@@ -39,6 +39,9 @@ jobs:
       - name: Build native diagnostics
         run: cmake --build build --config Release --parallel
 
+      - name: Validate frame generation and scaling on WARP
+        run: ./build/bin/Release/GreenTechUP-Capture.exe --test-fx
+
       - name: Publish self-contained desktop launcher
         run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
 
