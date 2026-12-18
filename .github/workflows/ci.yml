@@ -30,6 +30,9 @@ jobs:
       - name: Test graphics INI editor
         run: dotnet run --project tests/GraphicsIni/Tests.csproj
 
+      - name: Test WebGPU frame scheduling
+        run: node tests/lab.cjs
+
       - name: Configure native diagnostics
         run: cmake -S . -B build -A x64
 
@@ -79,7 +82,7 @@ jobs:
         run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --version
 
       - name: Upload complete Windows build
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
         with:
           name: GreenTechUP-v0.4.0-windows-x64

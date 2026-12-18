@@ -193,15 +193,15 @@
 
       @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
         let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-        return vec4f(p * 2.0 - 1.0, 0.0, 1.0);
+        return vec4f(p * 2.0 - vec2f(1.0), 0.0, 1.0);
       }
 
       // Inverse mapping uses the known angular velocity of the lab triangle.
       fn rotateUV(uv: vec2f, angle: f32) -> vec2f {
-        let p = uv - 0.5;
+        let p = uv - vec2f(0.5);
         let c = cos(angle);
         let s = sin(angle);
-        return vec2f(c*p.x - s*p.y, s*p.x + c*p.y) + 0.5;
+        return vec2f(c*p.x - s*p.y, s*p.x + c*p.y) + vec2f(0.5);
       }
 
       @fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
