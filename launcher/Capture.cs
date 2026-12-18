@@ -15,6 +15,7 @@ public partial class MainWindow
     {
         Sources.Items.Add(new Source("Выберите окно игры…", 0, 0));
         Sources.SelectedIndex = 0;
+        UpdateTemporal(true);
         var args = Environment.GetCommandLineArgs();
         if (args.Length == 3 && args[1] == "--screenshot")
         {
@@ -23,6 +24,15 @@ public partial class MainWindow
             {
                 try
                 {
+                    // Exercise mutual exclusion before rendering the release screenshot.
+                    SelectTemporal(this,new RoutedEventArgs());
+                    if (ScaleMethod.SelectedIndex!=6 || Generation.SelectedIndex!=3 || Rates.IsEnabled || Triple.IsChecked==true)
+                        throw new InvalidOperationException("RTX profile");
+                    Generation.SelectedIndex=1;
+                    if (ScaleMethod.SelectedIndex!=0 || !Rates.IsEnabled)
+                        throw new InvalidOperationException("Frame generation mode");
+                    SelectTemporal(this,new RoutedEventArgs());
+                    UpdateLayout();
                     var area = (FrameworkElement)VisualTreeHelper.GetChild(this, 0);
                     var bitmap = new RenderTargetBitmap((int)area.ActualWidth, (int)area.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                     bitmap.Render(area);
@@ -36,6 +46,8 @@ public partial class MainWindow
             };
             return;
         }
+        ScaleMethod.SelectionChanged += (_, _) => UpdateTemporal(true);
+        Generation.SelectionChanged += (_, _) => UpdateTemporal(false);
         Loaded += RefreshWindows;
         Closed += (_, _) => StopViewer();
     }
@@ -92,6 +104,16 @@ public partial class MainWindow
             SetStatus("Выберите окно игры. Если его нет в списке, нажмите «Обновить».");
             return;
         }
+        if (Generation.SelectedIndex==3 || ScaleMethod.SelectedIndex==6)
+        {
+            CaptureButton.IsEnabled=false;
+            try
+            {
+                if (!await EnsureTemporalAsync(ScaleMethod.SelectedIndex==6,Generation.SelectedIndex==3) || !IsVisible) return;
+            }
+            catch (Exception ex) { MessageBox.Show(this,ex.Message,"GreenTechUP"); SetStatus("Не удалось подготовить плагин."); return; }
+            finally { CaptureButton.IsEnabled=true; }
+        }
         var api = Vulkan.IsChecked == true ? "vulkan" : "direct3d12";
         var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "GreenTechUP-Capture.exe"))
         {
@@ -112,6 +134,7 @@ public partial class MainWindow
             using var child = Process.Start(start) ?? throw new IOException("Не удалось запустить вывод.");
             viewer = child;
             CaptureButton.Content = "Остановить захват";
+            CaptureButton.Tag = "\uE71A";
             SetStatus($"Вывод через {api}   ·   Изменения настроек применятся при следующем запуске.");
             var error = await child.StandardError.ReadToEndAsync();
             await child.WaitForExitAsync();
@@ -127,7 +150,8 @@ public partial class MainWindow
         finally
         {
             viewer = null;
-            CaptureButton.Content = "Начать захват   →";
+            CaptureButton.Content = "Начать захват";
+            CaptureButton.Tag = "\uE768";
         }
     }
 }

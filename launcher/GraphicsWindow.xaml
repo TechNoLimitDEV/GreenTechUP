@@ -3,23 +3,15 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="GreenTechUP · F12" Width="525" Height="550" MinWidth="420" MinHeight="360"
     Background="#0A1020" Foreground="#EAF0FA" Topmost="True" WindowStartupLocation="CenterScreen">
-    <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="14,9"/>
-            <Setter Property="Margin" Value="0,6,8,6"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Background" Value="#A7EBD4"/>
-            <Setter Property="Foreground" Value="#102638"/>
-        </Style>
-    </Window.Resources>
+
     <DockPanel Margin="22">
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="GREENTECHUP    /    F12" Foreground="#8BDCC5" FontWeight="Bold"/>
             <TextBlock Text="Графика игры" FontSize="26" FontWeight="SemiBold" Margin="0,4,0,8"/>
             <TextBlock TextWrapping="Wrap" Foreground="#BFCCE1" Text="Выберите INI с настройками графики. Используйте значения, допустимые для вашего клиента. Перед записью закройте игру. Изменения могут потребовать перезапуска."/>
             <WrapPanel>
-                <Button Content="Открыть INI…" Click="OpenFile"/>
-                <Button Content="Сохранить с копией" Click="SaveFile" x:Name="SaveButton" IsEnabled="False"/>
+                <Button Tag="&#xE8B7;" Margin="0,12,8,8" Content="Открыть INI" Click="OpenFile"/>
+                <Button Tag="&#xE74E;" Style="{StaticResource Primary}" Margin="0,12,0,8" Content="Сохранить с копией" Click="SaveFile" x:Name="SaveButton" IsEnabled="False"/>
             </WrapPanel>
             <TextBlock x:Name="LocationText" TextWrapping="Wrap" Foreground="#91B9FA" Margin="0,6,0,8"/>
         </StackPanel>

@@ -209,7 +209,7 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
                 std::to_string(captured*1000/(now-last)) + " in / " + std::to_string(count*1000/(now-last)) + " out FPS")
                 + " | " + filters[effects.actual] + (effects.actual!=filter ? " (fallback)" : "")
                 + " | " + generators[generation] + (generation ? " x"+std::to_string(multiple) : "") +
-                (vsync ? " | VSync" : "") + (plugin?" | Experimental | F11 V Space Esc":" | F11  F  G  X  V  Space  Esc");
+                (vsync ? " | VSync" : "") + (plugin?(plugin->cpu?" | CPU transfer | F11 V Space Esc":" | Experimental | F11 V Space Esc"):" | F11  F  G  X  V  Space  Esc");
             SDL_SetWindowTitle(window.get(), title.c_str());
             last = now;
             count = captured = 0;

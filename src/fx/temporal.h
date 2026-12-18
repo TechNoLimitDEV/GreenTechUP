@@ -10,7 +10,11 @@ namespace fx {
 struct Shared {
     Image image;
     com_ptr<ID3D12Resource> resource;
-    void create(ID3D12Device* d,ID3D11Device5* source,UINT w,UINT h,DXGI_FORMAT format) {
+    com_ptr<ID3D11Texture2D> staging;
+    com_ptr<ID3D12Resource> buffer;
+    D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
+    UINT64 rowBytes{};
+    void create(ID3D12Device* d,ID3D11Device5* source,UINT w,UINT h,DXGI_FORMAT format,bool cpu,bool toHost) {
         image=Image{};
         resource=nullptr;
         D3D12_HEAP_PROPERTIES heap{};
@@ -20,9 +24,34 @@ struct Shared {
         desc.Dimension=D3D12_RESOURCE_DIMENSION_TEXTURE2D;
         desc.Width=w; desc.Height=h; desc.MipLevels=desc.DepthOrArraySize=1;
         desc.SampleDesc.Count=1; desc.Format=format;
-        desc.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS|D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS;
-        GT_CHECK(d->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_SHARED,&desc,
+        desc.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        if (!cpu) desc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_SIMULTANEOUS_ACCESS;
+        GT_CHECK(d->CreateCommittedResource(&heap,cpu?D3D12_HEAP_FLAG_NONE:D3D12_HEAP_FLAG_SHARED,&desc,
             D3D12_RESOURCE_STATE_COMMON,nullptr,IID_PPV_ARGS(resource.put())));
+        if (cpu) {
+            staging=nullptr; buffer=nullptr;
+            UINT64 total=0;
+            d->GetCopyableFootprints(&desc,0,1,0,&layout,nullptr,&rowBytes,&total);
+            D3D12_RESOURCE_DESC b{};
+            b.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;
+            b.Width=total; b.Height=b.DepthOrArraySize=b.MipLevels=b.SampleDesc.Count=1;
+            b.Layout=D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            heap.Type=toHost?D3D12_HEAP_TYPE_READBACK:D3D12_HEAP_TYPE_UPLOAD;
+            GT_CHECK(d->CreateCommittedResource(&heap,D3D12_HEAP_FLAG_NONE,&b,
+                toHost?D3D12_RESOURCE_STATE_COPY_DEST:D3D12_RESOURCE_STATE_GENERIC_READ,
+                nullptr,IID_PPV_ARGS(buffer.put())));
+            D3D11_TEXTURE2D_DESC local{};
+            local.Width=w; local.Height=h; local.ArraySize=local.MipLevels=local.SampleDesc.Count=1;
+            local.Format=format; local.BindFlags=D3D11_BIND_UNORDERED_ACCESS;
+            GT_CHECK(source->CreateTexture2D(&local,nullptr,image.texture.put()));
+            image.w=w; image.h=h;
+            GT_CHECK(source->CreateUnorderedAccessView(image.texture.get(),nullptr,image.out.put()));
+            if (!toHost) {
+                local.Usage=D3D11_USAGE_STAGING; local.BindFlags=0; local.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
+                GT_CHECK(source->CreateTexture2D(&local,nullptr,staging.put()));
+            }
+            return;
+        }
         HANDLE handle{};
         GT_CHECK(d->CreateSharedHandle(resource.get(),nullptr,GENERIC_ALL,nullptr,&handle));
         auto hr=source->OpenSharedResource1(handle,IID_PPV_ARGS(image.texture.put()));
@@ -30,6 +59,35 @@ struct Shared {
         GT_CHECK(hr);
         image.w=w; image.h=h;
         GT_CHECK(source->CreateUnorderedAccessView(image.texture.get(),nullptr,image.out.put()));
+    }
+    void transfer(ID3D12GraphicsCommandList* list,ID3D11DeviceContext* ctx,bool download) {
+        D3D12_TEXTURE_COPY_LOCATION texture{},linear{};
+        texture.pResource=resource.get(); texture.Type=D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        linear.pResource=buffer.get(); linear.Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        linear.PlacedFootprint=layout;
+        auto state=download?D3D12_RESOURCE_STATE_COPY_SOURCE:D3D12_RESOURCE_STATE_COPY_DEST;
+        transition(list,D3D12_RESOURCE_STATE_COMMON,state);
+        if (download) list->CopyTextureRegion(&linear,0,0,0,&texture,nullptr);
+        else {
+            ctx->CopyResource(staging.get(),image.texture.get());
+            D3D11_MAPPED_SUBRESOURCE map{};
+            GT_CHECK(ctx->Map(staging.get(),0,D3D11_MAP_READ,0,&map));
+            BYTE* ptr=nullptr;
+            D3D12_RANGE empty{};
+            GT_CHECK(buffer->Map(0,&empty,reinterpret_cast<void**>(&ptr)));
+            for (UINT y=0;y<image.h;y++) memcpy(ptr+y*layout.Footprint.RowPitch,
+                static_cast<BYTE*>(map.pData)+y*map.RowPitch,rowBytes);
+            buffer->Unmap(0,nullptr); ctx->Unmap(staging.get(),0);
+            list->CopyTextureRegion(&texture,0,0,0,&linear,nullptr);
+        }
+        transition(list,state,D3D12_RESOURCE_STATE_COMMON);
+    }
+    void receive(ID3D11DeviceContext* ctx) {
+        void* ptr=nullptr;
+        GT_CHECK(buffer->Map(0,nullptr,&ptr));
+        ctx->UpdateSubresource(image.texture.get(),0,nullptr,ptr,layout.Footprint.RowPitch,0);
+        D3D12_RANGE empty{};
+        buffer->Unmap(0,&empty);
     }
     void transition(ID3D12GraphicsCommandList* cmd,D3D12_RESOURCE_STATES before,D3D12_RESOURCE_STATES after) {
         D3D12_RESOURCE_BARRIER b{};
@@ -51,7 +109,7 @@ struct Temporal {
     Shared color,depth,velocity,upscaled,generated;
     Dlss dlss;
     Fsr fsr;
-    bool sr,fg;
+    bool sr,fg,cpu=false;
     UINT w=0,h=0,dw=0,dh=0;
     uint64_t serial=0,id=0;
 
@@ -77,7 +135,7 @@ struct Temporal {
         GT_CHECK(device->CreateSharedHandle(fence.get(),nullptr,GENERIC_ALL,nullptr,&handle));
         auto hr=d11->OpenSharedFence(handle,IID_PPV_ARGS(sharedFence.put()));
         CloseHandle(handle);
-        GT_CHECK(hr);
+        cpu=FAILED(hr);
         GT_CHECK(p.d->CreateComputeShader(temporalColorCode,sizeof(temporalColorCode),nullptr,colorShader.put()));
         GT_CHECK(p.d->CreateComputeShader(temporalMotionCode,sizeof(temporalMotionCode),nullptr,motionShader.put()));
     }
@@ -86,12 +144,15 @@ struct Temporal {
         dw=width; dh=height; w=dw; h=dh;
         if (sr) dlss.configure(dw,dh,w,h);
         if (fg) fsr.setup(device.get(),w,h,dw,dh);
-        auto allocate=[&](Shared& s,UINT x,UINT y,DXGI_FORMAT fmt) { s.create(device.get(),d11.get(),x,y,fmt); };
+        auto resources=[&]() {
+        auto allocate=[&](Shared& s,UINT x,UINT y,DXGI_FORMAT fmt) { s.create(device.get(),d11.get(),x,y,fmt,cpu,&s==&upscaled || &s==&generated); };
         allocate(color,w,h,DXGI_FORMAT_R8G8B8A8_UNORM);
         allocate(depth,w,h,DXGI_FORMAT_R32_FLOAT);
         allocate(velocity,w,h,DXGI_FORMAT_R16G16_FLOAT);
         if (sr) allocate(upscaled,dw,dh,DXGI_FORMAT_R8G8B8A8_UNORM);
         if (fg) allocate(generated,dw,dh,DXGI_FORMAT_R8G8B8A8_UNORM);
+        };
+        try { resources(); } catch (const std::runtime_error&) { if (cpu) throw; cpu=true; resources(); }
         const float flat[4]={.5f,.5f,.5f,.5f};
         c11->ClearUnorderedAccessViewFloat(depth.image.out.get(),flat);
         id=0;
@@ -106,15 +167,18 @@ struct Temporal {
         Params params{p.current.w,p.current.h,w,h,x,y,UINT(reset),0};
         p.run(colorShader,color.image,params,p.current);
         p.run(motionShader,velocity.image,params,reset?p.current:p.vectors);
+        if (!cpu) {
         GT_CHECK(c11->Signal(sharedFence.get(),++serial));
         c11->Flush();
         GT_CHECK(queue->Wait(fence.get(),serial));
+        }
         GT_CHECK(allocator->Reset());
         GT_CHECK(cmd->Reset(allocator.get(),nullptr));
         auto list=cmd.get();
         constexpr auto common=D3D12_RESOURCE_STATE_COMMON;
         constexpr auto read=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
         constexpr auto write=D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+        if (cpu) for (auto s:{&color,&depth,&velocity}) s->transfer(list,c11.get(),false);
         for (auto s:{&color,&depth,&velocity}) s->transition(list,common,read);
         if (sr) {
             upscaled.transition(list,common,write);
@@ -131,12 +195,16 @@ struct Temporal {
         }
         if (sr) upscaled.transition(list,read,common);
         for (auto s:{&color,&depth,&velocity}) s->transition(list,read,common);
+        if (cpu && sr) upscaled.transfer(list,c11.get(),true);
+        if (cpu && fg) generated.transfer(list,c11.get(),true);
         GT_CHECK(cmd->Close());
         ID3D12CommandList* lists[]={list};
         queue->ExecuteCommandLists(1,lists);
         GT_CHECK(queue->Signal(fence.get(),++serial));
         GT_CHECK(fence->SetEventOnCompletion(serial,nullptr));
         GT_CHECK(device->GetDeviceRemovedReason());
+        if (cpu && sr) upscaled.receive(c11.get());
+        if (cpu && fg) generated.receive(c11.get());
         ++id;
         return fg && !reset;
     }

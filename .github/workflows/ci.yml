@@ -53,9 +53,11 @@ jobs:
           ./build/bin/Release/GreenTechUP-Capture.exe --test-temporal
 
       - name: Publish self-contained desktop launcher
+        if: ${{ !cancelled() }}
         run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
 
       - name: Verify render drivers and render the XAML interface
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           & ./build/bin/Release/GreenTechUP-Capture.exe --drivers
@@ -84,8 +86,8 @@ jobs:
           Copy-Item artifacts/GreenTechUP-Diagnostics.exe artifacts/portable/
           Copy-Item THIRD_PARTY_NOTICES.md artifacts/portable/
           Copy-Item artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md artifacts/portable/
-          Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-v0.6.0-windows-x64.zip" -Force
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=0.6.0" "installer/GreenTechUP.iss"
+          Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-v0.7.0-windows-x64.zip" -Force
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=0.7.0" "installer/GreenTechUP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
           $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png)$' }
           $lines = foreach ($file in $files) {
@@ -110,10 +112,10 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
         with:
-          name: GreenTechUP-v0.6.0-windows-x64
+          name: GreenTechUP-v0.7.0-windows-x64
           path: |
-            artifacts/GreenTechUP-Setup-0.6.0-windows-x64.exe
-            artifacts/GreenTechUP-portable-v0.6.0-windows-x64.zip
+            artifacts/GreenTechUP-Setup-0.7.0-windows-x64.exe
+            artifacts/GreenTechUP-portable-v0.7.0-windows-x64.zip
             artifacts/SHA256SUMS.txt
             artifacts/GreenTechUP.png
             artifacts/publish/GreenTechUP.exe
