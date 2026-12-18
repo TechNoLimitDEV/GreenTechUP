@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(GreenTechUP
-    VERSION 0.4.0
+    VERSION 0.5.0
     DESCRIPTION "GreenTech RolePlay graphics diagnostics, WebGPU lab, and D3D9On12 research"
     LANGUAGES CXX
 )
@@ -60,3 +60,20 @@ if(MSVC)
         /Zc:__cplusplus
     )
 endif()
+
+include(FetchContent)
+FetchContent_Declare(sdlvc
+    URL https://github.com/libsdl-org/SDL/releases/download/release-3.2.28/SDL3-devel-3.2.28-VC.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_SUBDIR unused)
+FetchContent_MakeAvailable(sdlvc)
+add_executable(GreenTechUP-Capture src/capture.cpp)
+target_compile_features(GreenTechUP-Capture PRIVATE cxx_std_20)
+target_compile_options(GreenTechUP-Capture PRIVATE /utf-8 /permissive- /bigobj /EHsc)
+target_compile_definitions(GreenTechUP-Capture PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_include_directories(GreenTechUP-Capture PRIVATE "${sdlvc_SOURCE_DIR}/include")
+target_link_libraries(GreenTechUP-Capture PRIVATE windowsapp d3d11 "${sdlvc_SOURCE_DIR}/lib/x64/SDL3.lib")
+set_target_properties(GreenTechUP-Capture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin" MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_custom_command(TARGET GreenTechUP-Capture POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdlvc_SOURCE_DIR}/lib/x64/SDL3.dll" "$<TARGET_FILE_DIR:GreenTechUP-Capture>"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdlvc_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:GreenTechUP-Capture>/SDL3-LICENSE.txt")
