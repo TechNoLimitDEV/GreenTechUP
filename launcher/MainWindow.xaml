@@ -1,139 +1,169 @@
 <Window x:Class="GreenTechUP.Launcher.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="GreenTechUP" Width="1040" Height="780"
-        MinWidth="900" MinHeight="700"
-        WindowStartupLocation="CenterScreen"
-        Background="#0A1020" Foreground="#EAF0FA"
-        FontFamily="Segoe UI">
-    <Window.Resources>
-        <SolidColorBrush x:Key="CardBrush" Color="#121D31"/>
-        <SolidColorBrush x:Key="CardBorderBrush" Color="#263852"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#9AABC3"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#5D91FF"/>
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="#20395F"/>
-            <Setter Property="Foreground" Value="#F5F8FF"/>
-            <Setter Property="BorderBrush" Value="#355783"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="15,9"/>
-            <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="MinHeight" Value="38"/>
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Background" Value="#0C1628"/>
-            <Setter Property="Foreground" Value="#EAF0FA"/>
-            <Setter Property="BorderBrush" Value="#30445F"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="10,8"/>
-            <Setter Property="CaretBrush" Value="White"/>
-        </Style>
-    </Window.Resources>
-
-    <Grid Margin="28">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <Grid Grid.Row="0" Margin="0,0,0,20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-                <TextBlock Text="GREENTECHUP" FontSize="30" FontWeight="Bold" Foreground="#F4F7FF"/>
-                <TextBlock Text="Graphics companion for GreenTech RolePlay" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="1,3,0,0"/>
-            </StackPanel>
-            <Border Grid.Column="1" Background="#172B49" BorderBrush="#355783" BorderThickness="1" CornerRadius="12" Padding="13,7" VerticalAlignment="Center">
-                <TextBlock Text="VERSION 0.4.0  ·  WINDOWS x64" FontSize="11" FontWeight="Bold" Foreground="#BBD1FF"/>
-            </Border>
-        </Grid>
-
-        <DockPanel Grid.Row="1" Margin="0,0,0,12">
-            <Button Content="Графика игры  ·  F12" Click="Graphics_Click" Background="#176859"/>
-            <TextBlock Text="Выберите EXE игры для F12. Генерация кадров и масштабирование доступны в WebGPU Lab." VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#BDCCE3"/>
-        </DockPanel>
-
-        <Grid Grid.Row="2" Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.15*"/>
-                <ColumnDefinition Width="0.85*"/>
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="20" Margin="0,0,10,0">
-                <StackPanel>
-                    <TextBlock Text="GAME TARGET" FontSize="11" FontWeight="Bold" Foreground="#83AFFF" />
-                    <TextBlock Text="Select the actual game EXE or the official launcher EXE." FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,12"/>
-                    <TextBox x:Name="GamePathTextBox" Height="38" VerticalContentAlignment="Center" ToolTip="Path to the GreenTech executable"/>
-                    <WrapPanel Margin="0,12,0,0">
-                        <Button Content="Browse…" Click="Browse_Click"/>
-                        <Button Content="Detect running game" Click="Detect_Click"/>
-                    </WrapPanel>
-                    <WrapPanel Margin="0,4,0,0">
-                        <Button Content="Analyze compatibility" Background="#315EAA" BorderBrush="#4E83D7" Click="Analyze_Click"/>
-                        <Button Content="Launch selected EXE" Click="Launch_Click"/>
-                        <Button Content="Open game folder" Click="OpenFolder_Click"/>
-                    </WrapPanel>
-                    <WrapPanel Margin="0,4,0,0">
-                        <Button Content="Open WebGPU renderer lab" Click="OpenWebGpuLab_Click"/>
-                        <Button Content="Probe D3D9 → D3D12" Click="RunD3D9On12Probe_Click"/>
-                    </WrapPanel>
-                    <TextBlock Text="Tip: if GreenTech requires its own launcher, start the game there first and use Detect running game."
-                               TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Column="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="20" Margin="10,0,0,0">
-                <StackPanel>
-                    <TextBlock Text="NVIDIA · DLSS / MFG STATUS" FontSize="11" FontWeight="Bold" Foreground="#83AFFF"/>
-                    <TextBlock Text="Universal MFG Unlocker 1.7.3" FontSize="19" FontWeight="SemiBold" Margin="0,8,0,4"/>
-                    <TextBlock x:Name="MfgStatusText" Text="Compatibility has not been checked yet." FontSize="13" Foreground="#FFD58A" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                    <TextBlock x:Name="MfgDetailsText"
-                               Text="DLSS Frame Generation is not integrated into GreenTech's renderer. Streamline needs valid depth, motion vectors, frame constants and renderer-owned resources."
-                               FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
-                    <Button x:Name="DownloadMfgButton" Content="Download verified original v1.7.3" Background="#315EAA" BorderBrush="#4E83D7" Click="DownloadMfg_Click"/>
-                    <Button Content="Official MFG instructions" Click="OpenMfgGuide_Click"/>
-                    <TextBlock Text="The original archive is downloaded from the author's GitHub release and SHA-256 verified. It is not installed into the game automatically."
-                               FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <Border Grid.Row="3" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,10">
-                    <TextBlock Text="COMPATIBILITY REPORT" FontSize="11" FontWeight="Bold" Foreground="#83AFFF"/>
-                    <Button Content="Open full guide" HorizontalAlignment="Right" Padding="12,5" MinHeight="30" Margin="0" Click="OpenGuide_Click"/>
-                </Grid>
-                <TextBox x:Name="ReportTextBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True"
-                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                         FontFamily="Consolas" FontSize="12" Padding="13"
-                         Text="No scan has been run yet. Select the GreenTech executable and choose Analyze compatibility."
-                         Background="#0B1424" BorderBrush="#243852"/>
-                <TextBlock Grid.Row="2" x:Name="StatusText" Text="Ready · No game files have been modified."
-                           FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
-            </Grid>
-        </Border>
-
-        <Grid Grid.Row="4" Margin="0,14,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="GreenTechUP is an independent community tool. FPS gains are not guaranteed. Use third-party components only where the game operator permits them."
-                       FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" Content="GreenTech website" Margin="12,0,0,0" Padding="12,6" MinHeight="30" Click="OpenGreenTech_Click"/>
-        </Grid>
-    </Grid>
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="GreenTechUP" Width="1060" Height="820" MinWidth="860" MinHeight="600"
+ Background="#0A1017" Foreground="#F3F7FB" WindowStartupLocation="CenterScreen"
+ FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#233346"/>
+   <Setter Property="Foreground" Value="#F1F6FE"/>
+   <Setter Property="Padding" Value="17,11"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".83"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".65"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".52"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="TabItem">
+   <Setter Property="Foreground" Value="#99ADC2"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+    <Border BorderThickness="0,0,0,2" x:Name="Line" Padding="4,12" Margin="0,0,28,0">
+     <ContentPresenter ContentSource="Header"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsSelected" Value="True">
+      <Setter Property="Foreground" Value="#66F1C0"/>
+      <Setter TargetName="Line" Property="BorderBrush" Value="#66F1C0"/>
+     </Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="RadioButton">
+   <Setter Property="Foreground" Value="#B2C4D7"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+    <Border x:Name="Plate" Margin="0,0,9,0" Padding="12,11" CornerRadius="9" BorderThickness="1" BorderBrush="#314258" Background="#101925">
+     <StackPanel Orientation="Horizontal">
+      <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#435972" Margin="0,0,9,0"/>
+      <ContentPresenter/>
+     </StackPanel>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsChecked" Value="True">
+      <Setter TargetName="Plate" Property="Background" Value="#123732"/>
+      <Setter TargetName="Plate" Property="BorderBrush" Value="#47C9A0"/>
+      <Setter TargetName="Dot" Property="Fill" Value="#62F5BD"/>
+      <Setter Property="Foreground" Value="#ADFFE2"/>
+     </Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#C6D4E5"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+  <Style x:Key="Card" TargetType="Border">
+   <Setter Property="Background" Value="#131E2B"/><Setter Property="CornerRadius" Value="16"/>
+   <Setter Property="Padding" Value="24"/><Setter Property="BorderBrush" Value="#233143"/><Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style x:Key="Caption" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="#9FB2C9"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="21"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="32,24">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+   <Button DockPanel.Dock="Right" Content="Графика игры     F12" Click="Graphics_Click"/>
+   <Border Background="#61EDBC" CornerRadius="12" Width="44" Height="44">
+    <Path Data="M0,11 L11,0 22,11 M11,1 L11,23 M2,18 L11,27 20,18" Stroke="#102A28" StrokeThickness="3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   </Border>
+   <StackPanel Orientation="Horizontal">
+    <TextBlock Text="GreenTech" FontSize="25" FontWeight="Bold" Margin="14,4,0,0"/>
+    <TextBlock Text="UP" FontSize="25" FontWeight="Bold" Foreground="#61EDBC" Margin="0,4,0,0"/>
+    <TextBlock Text="0.5.0" Foreground="#8298B2" Margin="14,14,0,0" FontSize="13"/>
+   </StackPanel>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+   <Button DockPanel.Dock="Right" Content="Руководство ↗" Click="OpenGuide_Click" Background="Transparent" Padding="6"/>
+   <TextBlock x:Name="StatusText" Foreground="#90A6BC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="Готов к работе   ·   Windows x64"/>
+  </DockPanel>
+  <TabControl Background="Transparent" BorderThickness="0" Padding="0,18,0,0" Foreground="#F3F7FB">
+   <TabItem Header="Захват окна">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel TextElement.Foreground="#F3F7FB">
+      <TextBlock Text="Вывод изображения" FontSize="30" FontWeight="SemiBold"/>
+      <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,22" Text="GreenTechUP показывает копию выбранного окна. Графический API самой игры остаётся прежним."/>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <Border Style="{StaticResource Card}">
+        <StackPanel>
+         <TextBlock Text="Окно приложения" FontWeight="SemiBold" Margin="0,0,0,10"/>
+         <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Обновить" Click="RefreshWindows" Margin="10,0,0,0"/>
+          <ComboBox x:Name="Sources" DisplayMemberPath="Title" VerticalContentAlignment="Center" Padding="10" Foreground="#101B28"/>
+         </DockPanel>
+         <TextBlock Text="Рендерер вывода" FontWeight="SemiBold" Margin="0,22,0,10"/>
+         <UniformGrid Columns="2">
+          <RadioButton IsChecked="True" GroupName="api" Content="DirectX 12"/>
+          <RadioButton x:Name="Vulkan" GroupName="api" Content="Vulkan"/>
+         </UniformGrid>
+         <TextBlock Text="Масштабирование" FontWeight="SemiBold" Margin="0,22,0,10"/>
+         <UniformGrid Columns="2">
+          <RadioButton GroupName="scale" IsChecked="True" Content="Билинейное"/>
+          <RadioButton GroupName="scale" x:Name="Nearest" Content="Ближайший пиксель"/>
+         </UniformGrid>
+         <WrapPanel Margin="0,22,0,24">
+          <CheckBox x:Name="SyncFrames" IsChecked="True" Content="VSync" Margin="0,0,28,0"/>
+          <CheckBox x:Name="FullScreen" Content="На весь экран"/>
+         </WrapPanel>
+         <Button x:Name="CaptureButton" Background="#61EDBC" Foreground="#092B23" FontSize="16" Content="Начать захват   →" Click="CaptureClick" Padding="15,14"/>
+        </StackPanel>
+       </Border>
+       <Border Grid.Column="2" Style="{StaticResource Card}">
+        <StackPanel>
+         <TextBlock Text="Управление" FontWeight="SemiBold" FontSize="19"/>
+         <TextBlock Style="{StaticResource Caption}" Text="В окне вывода GreenTechUP" Margin="0,4,0,12"/>
+         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="F11" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Во весь экран"/></DockPanel>
+         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="F" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Сменить фильтр"/></DockPanel>
+         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="V" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Переключить VSync"/></DockPanel>
+         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="Space" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Пауза"/></DockPanel>
+         <DockPanel Margin="0,6"><Border Background="#25364A" CornerRadius="6" Width="62" Padding="4,6"><TextBlock Text="Esc" HorizontalAlignment="Center" FontFamily="Consolas" Foreground="#C3D7F2"/></Border><TextBlock Margin="14,0,0,0" VerticalAlignment="Center" Text="Закрыть вывод"/></DockPanel>
+         <Border Height="1" Background="#2A394B" Margin="0,14"/>
+         <TextBlock Text="Перед запуском" Foreground="#66EBC0" FontWeight="SemiBold"/>
+         <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="Включите в игре оконный режим без рамки. Оставьте исходное окно развёрнутым."/>
+        </StackPanel>
+       </Border>
+      </Grid>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem Header="Игра и диагностика">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+     <StackPanel TextElement.Foreground="#F3F7FB">
+      <TextBlock Text="Исполняемый файл игры" FontSize="22" Margin="0,0,0,12"/>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="Обзор…" Click="Browse_Click"/>
+       <TextBox x:Name="GamePathTextBox" Padding="10" Margin="0,0,10,0" Foreground="Black"/>
+      </DockPanel>
+      <WrapPanel Margin="0,12">
+       <Button Content="Найти игру" Click="Detect_Click" Margin="0,0,8,6"/>
+       <Button Content="Проверить" Click="Analyze_Click" Margin="0,0,8,6"/>
+       <Button Content="Запустить" Click="Launch_Click" Margin="0,0,8,6"/>
+       <Button Content="Открыть папку" Click="OpenFolder_Click" Margin="0,0,8,6"/>
+       <Button Content="D3D9 → D3D12" Click="RunD3D9On12Probe_Click" Margin="0,0,8,6"/>
+       <Button Content="Сайт игры" Click="OpenGreenTech_Click" Margin="0,0,8,6"/>
+      </WrapPanel>
+      <TextBox x:Name="ReportTextBox" Background="#121E2D" Foreground="#D8E9FC" BorderThickness="0" Padding="12" IsReadOnly="True" Height="205" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" FontFamily="Consolas"/>
+      <TextBlock Text="Universal MFG Unlocker" FontSize="18" Margin="0,16,0,8"/>
+      <TextBlock x:Name="MfgStatusText" Text="Совместимость не проверена" TextWrapping="Wrap"/>
+      <TextBlock x:Name="MfgDetailsText" Style="{StaticResource Caption}" Text="Загрузка архива не включает генерацию кадров в игре."/>
+      <WrapPanel Margin="0,12"><Button x:Name="DownloadMfgButton" Content="Скачать архив v1.7.3" Click="DownloadMfg_Click" Margin="0,0,10,0"/><Button Content="Инструкция" Click="OpenMfgGuide_Click"/></WrapPanel>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem Header="WebGPU Lab">
+    <StackPanel TextElement.Foreground="#F3F7FB">
+     <TextBlock Text="Генерация кадров и масштабирование" FontSize="25"/>
+     <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,24" Text="Сравните смешивание и интерполяцию движения на тестовой сцене. Эти режимы действуют только в лаборатории."/>
+     <Button Content="Открыть WebGPU Lab" Click="OpenWebGpuLab_Click" HorizontalAlignment="Left"/>
+    </StackPanel>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
 </Window>
