@@ -124,9 +124,9 @@ struct Fsr {
     void setup(ID3D12Device* device,UINT w,UINT h,UINT dw,UINT dh) {
         if (!lib.handle) {
             lib.load(L"amd_fidelityfx_dx12.dll");
-            destroy=lib.symbol<PfnFfxDestroyContext>("ffxDestroyContext");
-            configure=lib.symbol<PfnFfxConfigure>("ffxConfigure");
-            dispatch=lib.symbol<PfnFfxDispatch>("ffxDispatch");
+            destroy=lib.symbol<std::remove_pointer_t<PfnFfxDestroyContext>>("ffxDestroyContext");
+            configure=lib.symbol<std::remove_pointer_t<PfnFfxConfigure>>("ffxConfigure");
+            dispatch=lib.symbol<std::remove_pointer_t<PfnFfxDispatch>>("ffxDispatch");
         }
         if (ctx) { destroy(&ctx,nullptr); ctx=nullptr; }
         ffxCreateBackendDX12Desc backend{};
@@ -136,7 +136,7 @@ struct Fsr {
         desc.header={FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION,&backend.header};
         desc.displaySize={dw,dh}; desc.maxRenderSize={w,h};
         desc.backBufferFormat=FFX_API_SURFACE_FORMAT_R8G8B8A8_UNORM;
-        require(lib.symbol<PfnFfxCreateContext>("ffxCreateContext")(&ctx,&desc.header,nullptr),"create context");
+        require(lib.symbol<std::remove_pointer_t<PfnFfxCreateContext>>("ffxCreateContext")(&ctx,&desc.header,nullptr),"create context");
     }
     void generate(ID3D12GraphicsCommandList* cmd,ID3D12Resource* input,ID3D12Resource* output,
                   ID3D12Resource* depth,ID3D12Resource* mv,UINT w,UINT h,UINT dw,UINT dh,

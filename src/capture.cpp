@@ -14,7 +14,7 @@
 #include <string>
 #include "fx/pipeline.h"
 #include "fx/test.h"
-#include "fx/providers.h"
+#include "fx/temporal.h"
 
 using namespace winrt;
 using namespace winrt::Windows::Graphics::Capture;
@@ -30,6 +30,9 @@ static bool sourceAlive(HWND hwnd, DWORD expected) {
 }
 
 static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vsync, bool fullscreen, int generation, int multiple, float sharpness) {
+    const bool useSR=filter==6, useFG=generation==3;
+    if (useSR && generation && !useFG) throw std::runtime_error("Select FSR 3.1 or Off with DLSS.");
+    if (useFG) { multiple=2; if (!useSR) filter=0; }
     if (!sourceAlive(hwnd, pid)) throw std::runtime_error("Source window closed. Refresh the list.");
     if (!GraphicsCaptureSession::IsSupported()) throw std::runtime_error("Windows Graphics Capture unavailable.");
     auto factory = get_activation_factory<GraphicsCaptureItem, IGraphicsCaptureItemInterop>();
@@ -37,7 +40,23 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
     check_hresult(factory->CreateForWindow(hwnd, guid_of<GraphicsCaptureItem>(), put_abi(item)));
     com_ptr<ID3D11Device> device;
     com_ptr<ID3D11DeviceContext> context;
-    check_hresult(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
+    com_ptr<IDXGIAdapter1> gpu;
+    if (useSR || useFG) {
+        com_ptr<IDXGIFactory6> dxgi;
+        check_hresult(CreateDXGIFactory1(IID_PPV_ARGS(dxgi.put())));
+        for (UINT n=0;;n++) {
+            com_ptr<IDXGIAdapter1> candidate;
+            if (FAILED(dxgi->EnumAdapterByGpuPreference(n,DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
+                IID_PPV_ARGS(candidate.put())))) break;
+            DXGI_ADAPTER_DESC1 desc{};
+            candidate->GetDesc1(&desc);
+            if (!(desc.Flags&DXGI_ADAPTER_FLAG_SOFTWARE) && (!useSR || desc.VendorId==0x10de)) {
+                gpu=candidate; break;
+            }
+        }
+        if (!gpu) throw std::runtime_error("Compatible GPU not found.");
+    }
+    check_hresult(D3D11CreateDevice(gpu.get(), gpu?D3D_DRIVER_TYPE_UNKNOWN:D3D_DRIVER_TYPE_HARDWARE, nullptr,
         D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, device.put(), nullptr, context.put()));
     com_ptr<::IInspectable> inspectable;
     check_hresult(CreateDirect3D11DeviceFromDXGIDevice(device.as<IDXGIDevice>().get(), inspectable.put()));
@@ -62,8 +81,10 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
     check(SDL_SetRenderVSync(r, vsync ? 1 : 0));
     Texture image(nullptr, SDL_DestroyTexture);
     fx::Pipeline effects(device.get(),context.get());
-    constexpr const char* filters[]={"Linear","Nearest","Catmull-Rom","Lanczos3","FSR 1","NIS"};
-    constexpr const char* generators[]={"Off","Blend","Motion"};
+    std::unique_ptr<fx::Temporal> plugin;
+    if (useSR || useFG) plugin=std::make_unique<fx::Temporal>(effects,useSR,useFG);
+    constexpr const char* filters[]={"Linear","Nearest","Catmull-Rom","Lanczos3","FSR 1","NIS","DLSS SR Quality"};
+    constexpr const char* generators[]={"Off","Blend","Motion","FSR 3.1 FG"};
     Uint64 previousStamp=0;
     int captured=0;
     auto present=[&]() {
@@ -94,11 +115,12 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
                 break;
             case SDLK_SPACE: paused = !paused; previousStamp=0; break;
             case SDLK_F:
-                filter=(filter+1)%6; break;
+                if (!plugin) filter=(filter+1)%6; break;
             case SDLK_G:
+                if (plugin) break;
                 generation=(generation+1)%3; previousStamp=0; break;
             case SDLK_X:
-                multiple=multiple==4?2:multiple+1; break;
+                if (!plugin) multiple=multiple==4?2:multiple+1; break;
             case SDLK_V:
                 if (SDL_SetRenderVSync(r, vsync ? 0 : 1)) vsync = !vsync;
                 break;
@@ -145,13 +167,17 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
                 if (mode && mode->refresh_rate>0)
                     steps=std::clamp(int(std::round(interval*1e-9*mode->refresh_rate)),1,steps);
             }
-            effects.push(source.get(),desc.Width,desc.Height,steps>1 ? generation : 0);
+            effects.push(source.get(),desc.Width,desc.Height,plugin?(continuous?2:0):(steps>1?generation:0));
             if (!effects.valid) steps=1;
             frame.Close();
+            if (plugin) {
+                if (!plugin->process(effects,dw,dh,float(interval*1e-6))) steps=1;
+                effects.actual=filter;
+            }
             ++captured;
             for (int i=1;i<=steps;i++) {
-                if (i<steps && SDL_GetTicksNS()-start>interval*i/steps) continue;
-                auto& output=effects.render(dw,dh,filter,generation,float(i)/steps,sharpness);
+                if (!plugin && i<steps && SDL_GetTicksNS()-start>interval*i/steps) continue;
+                auto& output=plugin?plugin->output(i<steps):effects.render(dw,dh,filter,generation,float(i)/steps,sharpness);
                 const auto pixel=&output==&effects.current ? SDL_PIXELFORMAT_BGRA32 : SDL_PIXELFORMAT_RGBA32;
                 if (!image || image->w!=int(output.w) || image->h!=int(output.h) || image->format!=pixel) {
                     image.reset(SDL_CreateTexture(r,pixel,SDL_TEXTUREACCESS_STREAMING,output.w,output.h));
@@ -183,7 +209,7 @@ static int capture(HWND hwnd, DWORD pid, std::string driver, int filter, bool vs
                 std::to_string(captured*1000/(now-last)) + " in / " + std::to_string(count*1000/(now-last)) + " out FPS")
                 + " | " + filters[effects.actual] + (effects.actual!=filter ? " (fallback)" : "")
                 + " | " + generators[generation] + (generation ? " x"+std::to_string(multiple) : "") +
-                (vsync ? " | VSync" : "") + " | F11  F  G  X  V  Space  Esc";
+                (vsync ? " | VSync" : "") + (plugin?" | Experimental | F11 V Space Esc":" | F11  F  G  X  V  Space  Esc");
             SDL_SetWindowTitle(window.get(), title.c_str());
             last = now;
             count = captured = 0;
@@ -204,11 +230,12 @@ int main(int argc, char** argv) try {
         return names.find("vulkan") == names.npos || names.find("direct3d12") == names.npos;
     }
     if (argc==2 && std::string(argv[1])=="--test-fx") return fx::test();
+    if (argc==2 && std::string(argv[1])=="--test-temporal") return fx::testTemporal();
     if (argc != 10) return 2;
     init_apartment(apartment_type::multi_threaded);
     int result = capture(reinterpret_cast<HWND>(std::stoull(argv[1])), std::stoul(argv[2]), argv[3],
-        std::clamp(std::stoi(argv[4]),0,5), *argv[5]=='1', *argv[6]=='1',
-        std::clamp(std::stoi(argv[7]),0,2),std::clamp(std::stoi(argv[8]),2,4),
+        std::clamp(std::stoi(argv[4]),0,6), *argv[5]=='1', *argv[6]=='1',
+        std::clamp(std::stoi(argv[7]),0,3),std::clamp(std::stoi(argv[8]),2,4),
         std::clamp(std::stoi(argv[9]),0,100)/100.f);
     SDL_Quit();
     return result;

@@ -22,18 +22,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check temporal runtime sources
-        shell: pwsh
-        run: |
-          $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/54fbaafdc34716811751bea5032700e78f5a0f33/PrebuiltSignedDLL/amd_fidelityfx_dx12.dll" -OutFile "$env:RUNNER_TEMP/amd.dll"
-          Write-Host "AMD SHA256" (Get-FileHash "$env:RUNNER_TEMP/amd.dll").Hash
-          foreach ($dll in @("sl.interposer.dll","sl.dlss.dll","sl.common.dll","nvngx_dlss.dll")) {
-            try {
-              Invoke-WebRequest "https://media.githubusercontent.com/media/NVIDIA-RTX/Streamline/fbe73ba0dc817da8db877c62038d415816209139/bin/x64/$dll" -OutFile "$env:RUNNER_TEMP/$dll"
-              Write-Host $dll (Get-FileHash "$env:RUNNER_TEMP/$dll").Hash
-            } catch { Write-Warning $_ }
-          }
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
@@ -53,6 +41,16 @@ jobs:
 
       - name: Validate frame generation and scaling on WARP
         run: ./build/bin/Release/GreenTechUP-Capture.exe --test-fx
+
+      - name: Validate AMD frame generation on WARP
+        shell: pwsh
+        run: |
+          $target="build/bin/Release/Temporal"
+          New-Item -ItemType Directory -Force $target | Out-Null
+          $dll="$target/amd_fidelityfx_dx12.dll"
+          Invoke-WebRequest "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/54fbaafdc34716811751bea5032700e78f5a0f33/PrebuiltSignedDLL/amd_fidelityfx_dx12.dll" -OutFile $dll
+          if ((Get-FileHash $dll).Hash -ne "5672EE4202AA5417E23369D548A140652367494299A7678B42AA5B3395F76AD7") { throw "AMD runtime mismatch" }
+          ./build/bin/Release/GreenTechUP-Capture.exe --test-temporal
 
       - name: Publish self-contained desktop launcher
         run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
