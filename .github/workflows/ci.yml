@@ -22,6 +22,101 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Inventory pinned SDK binaries and notices
+        shell: pwsh
+        run: |
+          foreach ($url in @("https://api.github.com/repos/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/git/trees/54fbaafdc34716811751bea5032700e78f5a0f33?recursive=1","https://api.github.com/repos/NVIDIA/DLSS/git/trees/feaec421d9740e5dcf227b90c59eadcf9b9f7216?recursive=1")) {
+            (Invoke-RestMethod $url).tree | Where-Object { $_.path -match 'amd_fidelityfx_dx12.dll$|nvngx_dlss.dll$|nvsdk_ngx_s.lib$|^LICENSE|^include/.*.h$|/ffx_provider_framegeneration.cpp
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test graphics INI editor
+        run: dotnet run --project tests/GraphicsIni/Tests.csproj
+
+      - name: Test WebGPU frame scheduling
+        run: node tests/lab.cjs
+
+      - name: Configure native diagnostics
+        run: cmake -S . -B build -A x64
+
+      - name: Build native diagnostics
+        run: cmake --build build --config Release --parallel
+
+      - name: Validate frame generation and scaling on WARP
+        run: ./build/bin/Release/GreenTechUP-Capture.exe --test-fx
+
+      - name: Publish self-contained desktop launcher
+        run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
+
+      - name: Verify render drivers and render the XAML interface
+        shell: pwsh
+        run: |
+          & ./build/bin/Release/GreenTechUP-Capture.exe --drivers
+          if ($LASTEXITCODE -ne 0) { throw "Missing SDL renderer" }
+          $app = Start-Process ./artifacts/publish/GreenTechUP.exe -ArgumentList '--screenshot', "$pwd/GreenTechUP.png" -PassThru
+          if (!$app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "XAML startup failed" }
+          if ((Get-Item GreenTechUP.png).Length -lt 15000) { throw "Empty screenshot" }
+          Move-Item GreenTechUP.png artifacts/
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compile Windows installer and portable package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Copy-Item build/bin/Release/GreenTechUP-Diagnostics.exe artifacts/
+          Copy-Item README.md artifacts/
+          Copy-Item README_RU.md artifacts/
+          Copy-Item docs/LAUNCHER_RU.md artifacts/
+          Copy-Item docs/LAUNCHER_EN.md artifacts/
+          New-Item -ItemType Directory -Force -Path artifacts/portable | Out-Null
+          Copy-Item build/bin/Release/GreenTechUP-Capture.exe, build/bin/Release/SDL3.dll, build/bin/Release/SDL3-LICENSE.txt artifacts/portable/
+          Copy-Item artifacts/publish/GreenTechUP.exe artifacts/portable/
+          Copy-Item artifacts/publish/webgpu artifacts/portable/webgpu -Recurse -Force
+          Copy-Item artifacts/GreenTechUP-Diagnostics.exe artifacts/portable/
+          Copy-Item THIRD_PARTY_NOTICES.md artifacts/portable/
+          Copy-Item artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md artifacts/portable/
+          Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-v0.6.0-windows-x64.zip" -Force
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=0.6.0" "installer/GreenTechUP.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png)$' }
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($file.Name)"
+          }
+          $lines | Out-File artifacts/SHA256SUMS.txt -Encoding ascii
+
+      - name: CLI smoke test
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --help
+
+      - name: Window discovery smoke test
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --list-windows
+
+      - name: Process inspection smoke test
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --inspect-pid $PID
+
+      - name: Version smoke test
+        run: .\build\bin\Release\GreenTechUP-Diagnostics.exe --version
+
+      - name: Upload complete Windows build
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: GreenTechUP-v0.6.0-windows-x64
+          path: |
+            artifacts/GreenTechUP-Setup-0.6.0-windows-x64.exe
+            artifacts/GreenTechUP-portable-v0.6.0-windows-x64.zip
+            artifacts/SHA256SUMS.txt
+            artifacts/GreenTechUP.png
+            artifacts/publish/GreenTechUP.exe
+            artifacts/publish/webgpu/**
+            build/bin/Release/GreenTechUP-Diagnostics.exe
+          if-no-files-found: error
+          retention-days: 30
+ } | ForEach-Object { Write-Host $_.path $_.size $_.sha }
+          }
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
