@@ -14,6 +14,7 @@
 #include <string>
 #include "fx/pipeline.h"
 #include "fx/test.h"
+#include "fx/providers.h"
 
 using namespace winrt;
 using namespace winrt::Windows::Graphics::Capture;

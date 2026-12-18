@@ -22,12 +22,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inventory pinned SDK binaries and notices
+      - name: Check official Streamline runtime layout
         shell: pwsh
         run: |
-          foreach ($url in @("https://api.github.com/repos/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/git/trees/54fbaafdc34716811751bea5032700e78f5a0f33?recursive=1","https://api.github.com/repos/NVIDIA/DLSS/git/trees/feaec421d9740e5dcf227b90c59eadcf9b9f7216?recursive=1")) {
-            (Invoke-RestMethod $url).tree | Where-Object { $_.path -match 'amd_fidelityfx_dx12.dll$|nvngx_dlss.dll$|nvsdk_ngx_s.lib$|^LICENSE|^include/.*.h$|/ffx_provider_framegeneration.cpp$' } | ForEach-Object { Write-Host $_.path $_.size $_.sha }
-          }
+          $tree=(Invoke-RestMethod https://api.github.com/repos/NVIDIA-RTX/Streamline/git/trees/fbe73ba0dc817da8db877c62038d415816209139?recursive=1).tree
+          $tree | Where-Object { $_.path -match 'sl.interposer.dll$|sl.dlss.dll$|sl.common.dll$|nvngx_dlss.dll$|^LICENSE' } | ForEach-Object { Write-Host $_.path $_.size $_.sha }
+          (Invoke-RestMethod https://api.github.com/repos/NVIDIA-RTX/Streamline/releases/tags/v2.7.2).assets | ForEach-Object { Write-Host $_.browser_download_url }
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
