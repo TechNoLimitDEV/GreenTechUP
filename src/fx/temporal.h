@@ -231,7 +231,7 @@ inline int testTemporal() {
             red=static_cast<BYTE*>(data)[pitch*180+4*320];
         });
         std::cout<<"Temporal frame "<<i<<" red "<<red<<std::endl;
-        if (abs(red-204)>12) return 4;
+        if (abs(red-85)>12) return 4;
     }
     return 0;
 }

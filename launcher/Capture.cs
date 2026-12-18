@@ -15,6 +15,8 @@ public partial class MainWindow
     {
         Sources.Items.Add(new Source("Выберите окно игры…", 0, 0));
         Sources.SelectedIndex = 0;
+        ScaleMethod.SelectionChanged += (_, _) => UpdateTemporal(true);
+        Generation.SelectionChanged += (_, _) => UpdateTemporal(false);
         UpdateTemporal(true);
         var args = Environment.GetCommandLineArgs();
         if (args.Length == 3 && args[1] == "--screenshot")
@@ -42,12 +44,10 @@ public partial class MainWindow
                     encoder.Save(file);
                     Application.Current.Shutdown(0);
                 }
-                catch { Application.Current.Shutdown(1); }
+                catch (Exception ex) { File.WriteAllText(args[2]+".log",ex.ToString()); Application.Current.Shutdown(1); }
             };
             return;
         }
-        ScaleMethod.SelectionChanged += (_, _) => UpdateTemporal(true);
-        Generation.SelectionChanged += (_, _) => UpdateTemporal(false);
         Loaded += RefreshWindows;
         Closed += (_, _) => StopViewer();
     }

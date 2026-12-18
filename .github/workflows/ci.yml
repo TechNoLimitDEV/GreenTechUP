@@ -63,7 +63,7 @@ jobs:
           & ./build/bin/Release/GreenTechUP-Capture.exe --drivers
           if ($LASTEXITCODE -ne 0) { throw "Missing SDL renderer" }
           $app = Start-Process ./artifacts/publish/GreenTechUP.exe -ArgumentList '--screenshot', "$pwd/GreenTechUP.png" -PassThru
-          if (!$app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "XAML startup failed" }
+          if (!$app.WaitForExit(60000) -or $app.ExitCode -ne 0) { if (Test-Path GreenTechUP.png.log) { Get-Content GreenTechUP.png.log }; throw "XAML startup failed: $($app.ExitCode)" }
           if ((Get-Item GreenTechUP.png).Length -lt 15000) { throw "Empty screenshot" }
           Move-Item GreenTechUP.png artifacts/
 
