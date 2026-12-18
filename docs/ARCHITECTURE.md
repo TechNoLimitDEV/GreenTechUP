@@ -6,7 +6,19 @@ GreenTechUP is a native Windows diagnostics and renderer-research project for Gr
 
 The official GreenTech website confirms that its game bundle includes the game, multiplayer component, and launcher. The exact installed executable and active graphics device still need to be identified.
 
-## Current 0.2.0 components
+## Current 0.4.0 components
+
+### WebGPU Renderer Lab (0.4.0)
+
+The WPF launcher hosts Microsoft Edge WebView2 and serves the bundled lab page through a local virtual HTTPS host. The page requests a WebGPU adapter and device, creates a WGSL shader module and render pipeline, writes a per-frame uniform buffer, and submits draw commands to the WebGPU queue. It reports adapter information and lab-surface frame rate.
+
+This is a real GPU rendering path inside the desktop application, but it is an isolated test surface. It does not access GreenTech's process, swap chain, depth buffer, motion vectors, or scene resources. WebGPU availability depends on the installed WebView2 Runtime and graphics driver.
+
+### D3D9On12 private-device probe (0.4.0)
+
+The `--d3d9on12-probe` command loads the Windows system `d3d9.dll` from System32 and resolves `Direct3DCreate9On12`. It creates a private hidden D3D9 device, queries `IDirect3DDevice9On12`, retrieves the underlying `ID3D12Device`, renders a test triangle, and attempts to unwrap the private D3D9 back buffer as an `ID3D12Resource` using a D3D12 command queue.
+
+This verifies whether the OS mapping/interoperability path works on the machine. It is not a D3D9 proxy, does not hook the game, does not redirect the live game's device, and does not prove GreenTech compatibility. The game would have to create its D3D9 device through the On12 entry point or be ported deliberately by its renderer owner.
 
 ### Window discovery
 

@@ -2,6 +2,23 @@
 
 All notable changes to GreenTechUP are documented here.
 
+## [0.4.0] — WebGPU Renderer Lab and D3D9On12 probe
+
+### Added
+- WPF WebGPU Renderer Lab using Microsoft Edge WebView2 1.0.4402.50 and a real WebGPU adapter/device/render pipeline.
+- WGSL animated triangle test surface with adapter information, enabled features, and lab frame-rate display.
+- Native D3D9On12 probe using the Windows system D3D9 runtime; creates a private D3D9 device, queries IDirect3DDevice9On12, retrieves ID3D12Device, renders a test primitive, and attempts back-buffer unwrapping.
+- Launcher buttons for the WebGPU lab and D3D9On12 diagnostics.
+- Updated CI/release packaging to include WebGPU assets and the v0.4.0 version metadata.
+- Migrated the WPF launcher and GitHub Actions to .NET 10 LTS.
+
+### Scope and safety
+- WebGPU runs in a separate GreenTechUP test window; it is not connected to the GreenTech game swap chain.
+- D3D9On12 probe creates a private test device and does not attach to the game process, install a proxy, or replace the game renderer.
+- DLSS / Streamline / Reflex are not integrated into the GreenTech renderer in this release.
+- No game compatibility or FPS uplift is claimed without testing the exact client and obtaining permission for any future runtime modification.
+
+
 ## [0.3.0] — Desktop launcher and verified MFG download
 
 ### Added

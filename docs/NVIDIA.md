@@ -1,5 +1,11 @@
 # NVIDIA integration notes
 
+## WebGPU lab versus NVIDIA features (v0.4.0)
+
+The GreenTechUP WebGPU Renderer Lab now executes a real WebGPU render pipeline in a separate WebView2 surface. This proves that the desktop application can submit GPU work through WebGPU on a supported runtime/driver. It does not provide the game's depth, motion vectors, frame constants, HUD-less color, or swap chain and is not a DLSS integration.
+
+DLSS Super Resolution, DLSS Frame Generation, NVIDIA Reflex, and Streamline remain unintegrated into the GreenTech renderer. The MFG Unlocker download does not create a missing engine integration.
+
 ## CUDA
 
 CUDA is a compute API, not a replacement for Direct3D's graphics command stream. GreenTechUP 0.2.0 optionally tests CUDA / Direct3D 11 resource interoperability by creating a private test texture, registering it with CUDA, mapping it, and unmapping it.

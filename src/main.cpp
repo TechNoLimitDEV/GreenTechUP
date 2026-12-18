@@ -2,6 +2,7 @@
 #include "diagnostics/process_inspection.hpp"
 #include "diagnostics/window_discovery.hpp"
 #include "graphics/d3d11on12_probe.hpp"
+#include "graphics/d3d9on12_probe.hpp"
 
 #include <cerrno>
 #include <cstdlib>
@@ -102,6 +103,11 @@ int wmain(int argc, wchar_t** argv)
     if (argument == L"--d3d11on12-probe")
     {
         return greentechup::RunD3D11On12Probe();
+    }
+
+    if (argument == L"--d3d9on12-probe")
+    {
+        return greentechup::RunD3D9On12Probe();
     }
 
     if (argument == L"--cuda-probe")

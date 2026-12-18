@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+  <title>GreenTechUP WebGPU Lab</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; background: #0a1020; color: #eaf0fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; background: #0a1020; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 16px; min-height: calc(100vh - 40px); }
+    .panel { background: #121d31; border: 1px solid #263852; border-radius: 12px; padding: 16px; }
+    h1 { font-size: 18px; margin: 0 0 7px; }
+    p { color: #9aabc3; font-size: 12px; line-height: 1.55; margin: 0 0 14px; }
+    canvas { display: block; width: 100%; height: calc(100vh - 170px); min-height: 300px; border-radius: 8px; background: #08111f; }
+    .state { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #263852; color: #bcd2ff; font-size: 11px; font-weight: 700; margin-bottom: 12px; }
+    .state.ok { background: #123b32; color: #9ce5c8; }
+    .state.fail { background: #49262a; color: #ffb6bd; }
+    label { display:block; font-size:13px; margin-bottom:12px; }
+    select { display:block; width:100%; margin-top:5px; background:#0a1427; color:#def9f1; padding:9px; border:1px solid #405574; border-radius:7px; }
+    .kv { border-top: 1px solid #263852; padding: 9px 0; }
+    .k { color: #8fa2bf; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+    .v { color: #eaf0fa; font-size: 12px; overflow-wrap: anywhere; margin-top: 4px; }
+    .warning { margin-top: 14px; border-left: 3px solid #d69b45; padding: 9px 10px; background: #211d19; color: #f4d5a4; font-size: 11px; line-height: 1.5; }
+    .small { color: #7f91ab; font-size: 10px; line-height: 1.5; margin-top: 12px; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } canvas { height: 50vh; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <section class="panel">
+      <h1>Реальный WebGPU render pass</h1>
+      <p>Движущаяся геометрия создаётся WGSL-шейдером и отправляется через WebGPU device/queue в GPU. Это проверка настоящего графического API, а не статичная картинка.</p>
+      <div id="state" class="state">Проверка WebGPU…</div>
+      <canvas id="surface" aria-label="WebGPU animated triangle"></canvas>
+      <p class="small">Рендерится отдельная тестовая поверхность GreenTechUP. Она не перехватывает back buffer игры и не меняет игровой D3D9/RenderWare renderer.</p>
+    </section>
+    <aside class="panel">
+      <h1>Настройки сцены</h1>
+      <label>Генерация кадров
+        <select id="generation">
+          <option value="native">Без генерации</option>
+          <option value="blend">Смешивание кадров ×2</option>
+          <option value="motion">Интерполяция движения ×2</option>
+        </select>
+      </label>
+      <label>Масштабирование
+        <select id="scaling">
+          <option value="native">Исходное разрешение</option>
+          <option value="nearest">Ближайший пиксель · 50%</option>
+          <option value="linear">Билинейное · 50%</option>
+        </select>
+      </label>
+      <p id="resolution"></p>
+      <p>Только для этой сцены. В режиме ×2 каждый второй кадр строится по соседним. Частота вывода ограничена экраном.</p>
+      <h1>GPU / WebGPU</h1>
+      <p>Сведения о WebGPU adapter и возможностях текущего WebView2 runtime.</p>
+      <div class="kv"><div class="k">Статус</div><div class="v" id="status">Ожидание…</div></div>
+      <div class="kv"><div class="k">GPU adapter</div><div class="v" id="adapter">Не определён</div></div>
+      <div class="kv"><div class="k">Vendor</div><div class="v" id="vendor">—</div></div>
+      <div class="kv"><div class="k">Architecture</div><div class="v" id="architecture">—</div></div>
+      <div class="kv"><div class="k">WebGPU features</div><div class="v" id="features">—</div></div>
+      <div class="kv"><div class="k">FPS (lab surface)</div><div class="v" id="fps">—</div></div>
+      <div class="warning">Важно: WebGPU здесь работает в отдельном окне лаунчера. Это ещё не означает, что игра использует WebGPU. Для этого требуется портирование или замена игрового рендерера.</div>
+      <div class="small">Если WebGPU недоступен, обновите Microsoft Edge WebView2 Runtime и драйвер видеокарты. Не включайте экспериментальные обходы античита.</div>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("surface");
+  const state = document.getElementById("state");
+  const status = document.getElementById("status");
+  const adapterLabel = document.getElementById("adapter");
+  const vendorLabel = document.getElementById("vendor");
+  const architectureLabel = document.getElementById("architecture");
+  const featuresLabel = document.getElementById("features");
+  const fpsLabel = document.getElementById("fps");
+
+  function report(message, kind = "") {
+    state.textContent = message;
+    state.className = "state " + kind;
+    status.textContent = message;
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(message);
+    }
+  }
+
+  function fail(message) {
+    report(message, "fail");
+    canvas.style.display = "none";
+  }
+
+  async function start() {
+    if (!window.isSecureContext) {
+      fail("Для WebGPU требуется secure context.");
+      return;
+    }
+    if (!navigator.gpu) {
+      fail("navigator.gpu недоступен в текущем WebView2 / драйвере.");
+      return;
+    }
+
+    report("Запрос GPU adapter…");
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    if (!adapter) {
+      fail("WebGPU adapter не найден. Проверьте драйвер и поддержку D3D12.");
+      return;
+    }
+
+    const info = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : null);
+    adapterLabel.textContent = info?.description || info?.device || "Adapter info не раскрыт драйвером";
+    vendorLabel.textContent = info?.vendor || "—";
+    architectureLabel.textContent = info?.architecture || "—";
+    const features = Array.from(adapter.features || []).sort();
+    featuresLabel.textContent = features.length ? features.join(", ") : "Базовый набор WebGPU";
+
+    const device = await adapter.requestDevice();
+    device.addEventListener("uncapturederror", e => fail(e.error.message));
+    device.lost.then((reason) => fail("WebGPU device lost: " + (reason.message || reason.reason || "unknown")));
+
+    const context = canvas.getContext("webgpu");
+    if (!context) {
+      fail("Не удалось создать WebGPU canvas context.");
+      return;
+    }
+
+    const format = navigator.gpu.getPreferredCanvasFormat();
+    context.configure({ device, format, alphaMode: "opaque" });
+
+    const shaderCode = [
+      "struct Params { time: f32, pad0: f32, pad1: f32, pad2: f32 };",
+      "@group(0) @binding(0) var<uniform> params: Params;",
+      "@vertex",
+      "fn vs_main(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {",
+      "  var points = array<vec2<f32>, 3>(",
+      "    vec2<f32>(0.0, 0.66),",
+      "    vec2<f32>(-0.58, -0.48),",
+      "    vec2<f32>(0.58, -0.48)",
+      "  );",
+      "  let p = points[index];",
+      "  let a = params.time * 0.55;",
+      "  let c = cos(a);",
+      "  let s = sin(a);",
+      "  let rotated = vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c);",
+      "  return vec4<f32>(rotated, 0.0, 1.0);",
+      "}",
+      "@fragment",
+      "fn fs_main() -> @location(0) vec4<f32> {",
+      "  return vec4<f32>(0.24 + 0.22 * sin(params.time), 0.58, 0.98, 1.0);",
+      "}"
+    ].join("\n");
+
+    const shader = device.createShaderModule({ code: shaderCode });
+    const pipeline = device.createRenderPipeline({
+      layout: "auto",
+      vertex: { module: shader, entryPoint: "vs_main" },
+      fragment: { module: shader, entryPoint: "fs_main", targets: [{ format }] },
+      primitive: { topology: "triangle-list" }
+    });
+
+    const uniformBuffer = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+    });
+    const bindGroup = device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: uniformBuffer } }]
+    });
+
+    const generation = document.querySelector("#generation");
+    const scaling = document.querySelector("#scaling");
+    let reset = true;
+    for (const control of [generation, scaling]) {
+      const key = "lab." + control.id;
+      try {
+        const saved = localStorage.getItem(key);
+        if ([...control.options].some(o => o.value === saved)) control.value = saved;
+      } catch {}
+      control.onchange = () => {
+        reset = true;
+        try { localStorage.setItem(key, control.value); } catch {}
+      };
+    }
+
+    // Render two source frames, then sample them at output resolution.
+    const composite = device.createShaderModule({code: `
+      @group(0) @binding(0) var a: texture_2d<f32>;
+      @group(0) @binding(1) var b: texture_2d<f32>;
+      @group(0) @binding(2) var filterMode: sampler;
+      @group(0) @binding(3) var<uniform> outputParams: vec4f;
+
+      @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+        let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
+        return vec4f(p * 2.0 - vec2f(1.0), 0.0, 1.0);
+      }
+
+      // Inverse mapping uses the known angular velocity of the lab triangle.
+      fn rotateUV(uv: vec2f, angle: f32) -> vec2f {
+        let p = uv - vec2f(0.5);
+        let c = cos(angle);
+        let s = sin(angle);
+        return vec2f(c*p.x - s*p.y, s*p.x + c*p.y) + vec2f(0.5);
+      }
+
+      @fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+        let uv = pos.xy / outputParams.xy;
+        let prev = textureSample(a, filterMode, rotateUV(uv, outputParams.w));
+        let next = textureSample(b, filterMode, rotateUV(uv, -outputParams.w));
+        return mix(prev, next, outputParams.z);
+      }`});
+    const present = await device.createRenderPipelineAsync({
+      layout: "auto",
+      vertex: { module: composite, entryPoint: "vertex" },
+      fragment: { module: composite, entryPoint: "fragment", targets: [{format}] }
+    });
+    const output = device.createBuffer({size:16, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+    let sources = [], groups = [], current = 0, midpoint = false, previousTime = 0;
+    function resize() {
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.floor(canvas.clientWidth * scale));
+      const height = Math.max(1, Math.floor(canvas.clientHeight * scale));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+        reset = true;
+      }
+      if (reset) {
+        for (const source of sources) source.destroy();
+        const divisor = scaling.value === "native" ? 1 : 2;
+        const size = [width, height].map(n => Math.max(1, Math.floor(n / divisor)));
+        document.querySelector("#resolution").textContent = size.join(" × ") + " → " + width + " × " + height;
+        sources = [0,1].map(() => device.createTexture({
+          format, size, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        }));
+        const filter = scaling.value === "linear" ? "linear" : "nearest";
+        const sampler = device.createSampler({magFilter:filter, minFilter:filter});
+        groups = [0,1].map(i => device.createBindGroup({
+          layout: present.getBindGroupLayout(0),
+          entries: [
+            {binding:0, resource:sources[1-i].createView()},
+            {binding:1, resource:sources[i].createView()},
+            {binding:2, resource:sampler},
+            {binding:3, resource:{buffer:output}}
+          ]
+        }));
+        midpoint = false;
+        previousTime = 0;
+        reset = false;
+      }
+    }
+
+    let frameCount = 0;
+    let fpsStart = performance.now();
+    report("WebGPU device создан · render pass запущен", "ok");
+
+    function renderSource(encoder, now) {
+      device.queue.writeBuffer(uniformBuffer, 0, new Float32Array([now / 1000, 0, 0, 0]));
+
+
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view: sources[current].createView(),
+          clearValue: { r: 0.025, g: 0.055, b: 0.10, a: 1 },
+          loadOp: "clear",
+          storeOp: "store"
+        }]
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.draw(3, 1, 0, 0);
+      pass.end();
+    }
+
+    function frame(now) {
+      if (canvas.style.display === "none") return;
+      resize();
+      const encoder = device.createCommandEncoder();
+      let weight = 1, angle = 0;
+      if (!midpoint || generation.value === "native") {
+        current = 1 - current;
+        renderSource(encoder, now);
+        if (previousTime && generation.value !== "native" && now - previousTime < 200) {
+          weight = 0.5;
+          if (generation.value === "motion") angle = (now - previousTime) * 0.55 / 2000;
+          midpoint = true;
+        }
+        previousTime = now;
+      } else {
+        midpoint = false;
+      }
+      device.queue.writeBuffer(output, 0, new Float32Array([canvas.width, canvas.height, weight, angle]));
+      const pass = encoder.beginRenderPass({colorAttachments:[{
+        view:context.getCurrentTexture().createView(), loadOp:"clear", storeOp:"store",
+        clearValue:[0,0,0,1]
+      }]});
+      pass.setPipeline(present);
+      pass.setBindGroup(0, groups[current]);
+      pass.draw(3);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+
+      frameCount++;
+      if (now - fpsStart >= 1000) {
+        fpsLabel.textContent = Math.round(frameCount * 1000 / (now - fpsStart)).toString();
+        frameCount = 0;
+        fpsStart = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  start().catch((error) => fail("Ошибка инициализации WebGPU: " + (error?.message || String(error))));
+})();
+</script>
+</body>
+</html>

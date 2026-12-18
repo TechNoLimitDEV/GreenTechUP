@@ -11,7 +11,7 @@ on:
       version:
         description: "Release version without the leading v"
         required: true
-        default: "0.3.0"
+        default: "0.5.0"
         type: string
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: Determine release version
         shell: pwsh
@@ -62,6 +62,16 @@ jobs:
       - name: Publish self-contained desktop launcher
         run: dotnet publish launcher/GreenTechUP.Launcher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output artifacts/publish
 
+      - name: Verify render drivers and render the XAML interface
+        shell: pwsh
+        run: |
+          & ./build/bin/Release/GreenTechUP-Capture.exe --drivers
+          if ($LASTEXITCODE -ne 0) { throw "Missing SDL renderer" }
+          $app = Start-Process ./artifacts/publish/GreenTechUP.exe -ArgumentList '--screenshot', "$pwd/GreenTechUP.png" -PassThru
+          if (!$app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "XAML startup failed" }
+          if ((Get-Item GreenTechUP.png).Length -lt 15000) { throw "Empty screenshot" }
+          Move-Item GreenTechUP.png artifacts/
+
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
 
@@ -74,10 +84,16 @@ jobs:
           Copy-Item README_RU.md artifacts/
           Copy-Item docs/LAUNCHER_RU.md artifacts/
           Copy-Item docs/LAUNCHER_EN.md artifacts/
-          Compress-Archive -Path artifacts/publish/GreenTechUP.exe, artifacts/GreenTechUP-Diagnostics.exe, artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md -DestinationPath "artifacts/GreenTechUP-portable-$($env:RELEASE_TAG)-windows-x64.zip" -Force
+          New-Item -ItemType Directory -Force -Path artifacts/portable | Out-Null
+          Copy-Item build/bin/Release/GreenTechUP-Capture.exe, build/bin/Release/SDL3.dll, build/bin/Release/SDL3-LICENSE.txt artifacts/portable/
+          Copy-Item artifacts/publish/GreenTechUP.exe artifacts/portable/
+          Copy-Item artifacts/publish/webgpu artifacts/portable/webgpu -Recurse -Force
+          Copy-Item artifacts/GreenTechUP-Diagnostics.exe artifacts/portable/
+          Copy-Item artifacts/README.md, artifacts/README_RU.md, artifacts/LAUNCHER_RU.md, artifacts/LAUNCHER_EN.md artifacts/portable/
+          Compress-Archive -Path artifacts/portable/* -DestinationPath "artifacts/GreenTechUP-portable-$($env:RELEASE_TAG)-windows-x64.zip" -Force
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:RELEASE_VERSION" "installer/GreenTechUP.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
-          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip)$' }
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Name -match '\.(exe|zip|png)$' }
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($file.Name)"
@@ -92,18 +108,36 @@ jobs:
             artifacts/GreenTechUP-Setup-*-windows-x64.exe
             artifacts/GreenTechUP-portable-*-windows-x64.zip
             artifacts/SHA256SUMS.txt
+            artifacts/GreenTechUP.png
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           name: GreenTechUP ${{ env.RELEASE_TAG }}
-          body_path: docs/releases/v0.3.0.md
+          body_path: docs/releases/v0.5.0.md
           token: ${{ secrets.GH_RELEASE_TOKEN || github.token }}
           files: |
             artifacts/GreenTechUP-Setup-*-windows-x64.exe
             artifacts/GreenTechUP-portable-*-windows-x64.zip
             artifacts/SHA256SUMS.txt
+            artifacts/GreenTechUP.png
+
+      - name: Check published files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh release view $env:RELEASE_TAG --json url,isDraft,assets | ConvertFrom-Json
+          if (!$release.url -or $release.isDraft) { throw "Release is not public" }
+          Write-Host $release.url
+          foreach ($file in @("GreenTechUP.png", "SHA256SUMS.txt", "GreenTechUP-Setup-$env:RELEASE_VERSION-windows-x64.exe", "GreenTechUP-portable-$env:RELEASE_TAG-windows-x64.zip")) {
+            if ($release.assets.name -notcontains $file) { throw "Missing $file" }
+            Write-Host "Published $file"
+          }
