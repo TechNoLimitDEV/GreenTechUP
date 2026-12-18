@@ -90,7 +90,7 @@ public partial class MainWindow
         start.ArgumentList.Add(source.Handle.ToString());
         start.ArgumentList.Add(source.Id.ToString());
         start.ArgumentList.Add(api);
-        foreach (var option in new[] { Nearest, SyncFrames, FullScreen })
+        foreach (var option in new System.Windows.Controls.Primitives.ToggleButton[] { Nearest, SyncFrames, FullScreen })
             start.ArgumentList.Add(option.IsChecked == true ? "1" : "0");
         try
         {

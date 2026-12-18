@@ -115,6 +115,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           name: GreenTechUP ${{ env.RELEASE_TAG }}
@@ -125,3 +128,16 @@ jobs:
             artifacts/GreenTechUP-portable-*-windows-x64.zip
             artifacts/SHA256SUMS.txt
             artifacts/GreenTechUP.png
+
+      - name: Check published files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh release view $env:RELEASE_TAG --json url,isDraft,assets | ConvertFrom-Json
+          if (!$release.url -or $release.isDraft) { throw "Release is not public" }
+          Write-Host $release.url
+          foreach ($file in @("GreenTechUP.png", "SHA256SUMS.txt", "GreenTechUP-Setup-$env:RELEASE_VERSION-windows-x64.exe", "GreenTechUP-portable-$env:RELEASE_TAG-windows-x64.zip")) {
+            if ($release.assets.name -notcontains $file) { throw "Missing $file" }
+            Write-Host "Published $file"
+          }

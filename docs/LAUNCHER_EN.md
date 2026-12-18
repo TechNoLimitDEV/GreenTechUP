@@ -1,5 +1,11 @@
 # GreenTechUP launcher guide (English)
 
+## Window capture · DirectX 12 and Vulkan
+
+Start a borderless game, refresh the window list, select the game, choose a renderer and filter, then start capture. Stop and restart to change the API. In the viewer, F11 toggles fullscreen, F switches filtering, V toggles VSync, Space pauses and Esc closes the viewer. Focus the source window for game input.
+
+Windows Graphics Capture feeds a separate SDL3 viewer through a CPU staging copy. Expect additional latency and GPU load. The game keeps its own renderer. Frame generation remains a WebGPU Lab demonstration. Requires Windows 10 1903 or later and a compatible driver. Minimized, protected and exclusive fullscreen windows may not produce frames.
+
 ## Install
 
 1. Open GitHub Releases: https://github.com/TechNoLimitDEV/GreenTechUP/releases
@@ -12,10 +18,10 @@ The installer contains the graphical launcher and the diagnostics utility. No co
 ## First run
 
 1. Start GreenTech through its official launcher.
-2. In GreenTechUP, click Detect running game or Browse… and select the game executable.
-3. Click Analyze compatibility.
+2. In GreenTechUP, click Найти игру or Обзор… and select the game executable.
+3. Click Проверить.
 4. Review the process architecture, Direct3D, and NVIDIA component report.
-5. Use the official GreenTech launcher whenever it is required for server authentication. The Launch selected EXE button starts only the file selected by the user; it does not bypass the normal login flow.
+5. Use the official GreenTech launcher whenever it is required for server authentication. The Запустить button starts only the file selected by the user; it does not bypass the normal login flow.
 
 ## WebGPU Renderer Lab and D3D9On12
 

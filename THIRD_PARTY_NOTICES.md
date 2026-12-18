@@ -30,3 +30,7 @@ GreenTechUP is not affiliated with or endorsed by the MFG Unlocker author, NVIDI
 - Use in GreenTechUP: the WPF launcher uses the WebView2 SDK to host the separate WebGPU Renderer Lab.
 - Runtime: the Microsoft Edge WebView2 Evergreen Runtime is a system prerequisite and is not redistributed inside the GreenTechUP installer. Install it from https://developer.microsoft.com/microsoft-edge/webview2/.
 - The WebView2 SDK and Runtime remain subject to Microsoft's applicable license terms.
+
+## SDL 3.2.28
+
+GreenTechUP-Capture uses the [SDL3 VC development package](https://github.com/libsdl-org/SDL/releases/tag/release-3.2.28). The Windows distribution includes SDL3.dll and the upstream zlib license in SDL3-LICENSE.txt.
