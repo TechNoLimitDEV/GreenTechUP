@@ -79,3 +79,5 @@ add_custom_command(TARGET GreenTechUP-Capture POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdlvc_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:GreenTechUP-Capture>/SDL3-LICENSE.txt")
 
 include(src/fx/shaders.cmake)
+
+include(src/fx/temporal.cmake)
