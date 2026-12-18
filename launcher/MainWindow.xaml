@@ -55,8 +55,10 @@
             </Border>
         </Grid>
 
-        <TextBlock Grid.Row="1" Text="Choose your game executable, inspect graphics compatibility, and manage verified optional components — without using the command line."
-                   TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="14" Margin="0,0,0,20"/>
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <Button Content="Графика игры  ·  F12" Click="Graphics_Click" Background="#176859"/>
+            <TextBlock Text="Выберите EXE игры для F12. Генерация кадров и масштабирование доступны в WebGPU Lab." VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#BDCCE3"/>
+        </DockPanel>
 
         <Grid Grid.Row="2" Margin="0,0,0,16">
             <Grid.ColumnDefinitions>

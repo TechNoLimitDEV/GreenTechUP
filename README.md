@@ -33,6 +33,8 @@ The MFG downloader does not install, rename, or copy proxy DLLs into the multipl
 
 ## Version 0.4.0 — real graphics API experiments
 
+**Graphics controls** · In WebGPU Lab select native, frame blending or motion interpolation and native, nearest or bilinear scaling. These operate on the lab triangle only. F12 opens an external editor for existing numeric graphics settings in a manually selected INI. Save creates a sibling backup. Client support and live reload are unverified. [Инструкция на русском](docs/LAUNCHER_RU.md).
+
 **New graphics components**
 
 - WPF-integrated WebGPU Renderer Lab powered by Microsoft Edge WebView2. It requests a real WebGPU adapter/device, compiles a WGSL shader, submits render commands, and displays a continuously rendered GPU test surface.

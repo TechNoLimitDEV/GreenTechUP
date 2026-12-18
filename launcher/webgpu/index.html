@@ -17,6 +17,8 @@
     .state { display: inline-flex; padding: 5px 9px; border-radius: 999px; background: #263852; color: #bcd2ff; font-size: 11px; font-weight: 700; margin-bottom: 12px; }
     .state.ok { background: #123b32; color: #9ce5c8; }
     .state.fail { background: #49262a; color: #ffb6bd; }
+    label { display:block; font-size:13px; margin-bottom:12px; }
+    select { display:block; width:100%; margin-top:5px; background:#0a1427; color:#def9f1; padding:9px; border:1px solid #405574; border-radius:7px; }
     .kv { border-top: 1px solid #263852; padding: 9px 0; }
     .k { color: #8fa2bf; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
     .v { color: #eaf0fa; font-size: 12px; overflow-wrap: anywhere; margin-top: 4px; }
@@ -35,6 +37,23 @@
       <p class="small">Рендерится отдельная тестовая поверхность GreenTechUP. Она не перехватывает back buffer игры и не меняет игровой D3D9/RenderWare renderer.</p>
     </section>
     <aside class="panel">
+      <h1>Настройки сцены</h1>
+      <label>Генерация кадров
+        <select id="generation">
+          <option value="native">Без генерации</option>
+          <option value="blend">Смешивание кадров ×2</option>
+          <option value="motion">Интерполяция движения ×2</option>
+        </select>
+      </label>
+      <label>Масштабирование
+        <select id="scaling">
+          <option value="native">Исходное разрешение</option>
+          <option value="nearest">Ближайший пиксель · 50%</option>
+          <option value="linear">Билинейное · 50%</option>
+        </select>
+      </label>
+      <p id="resolution"></p>
+      <p>Только для этой сцены. В режиме ×2 каждый второй кадр строится по соседним. Частота вывода ограничена экраном.</p>
       <h1>GPU / WebGPU</h1>
       <p>Сведения о WebGPU adapter и возможностях текущего WebView2 runtime.</p>
       <div class="kv"><div class="k">Статус</div><div class="v" id="status">Ожидание…</div></div>
@@ -98,6 +117,7 @@
     featuresLabel.textContent = features.length ? features.join(", ") : "Базовый набор WebGPU";
 
     const device = await adapter.requestDevice();
+    device.addEventListener("uncapturederror", e => fail(e.error.message));
     device.lost.then((reason) => fail("WebGPU device lost: " + (reason.message || reason.reason || "unknown")));
 
     const context = canvas.getContext("webgpu");
@@ -149,6 +169,54 @@
       entries: [{ binding: 0, resource: { buffer: uniformBuffer } }]
     });
 
+    const generation = document.querySelector("#generation");
+    const scaling = document.querySelector("#scaling");
+    let reset = true;
+    for (const control of [generation, scaling]) {
+      const key = "lab." + control.id;
+      try {
+        const saved = localStorage.getItem(key);
+        if ([...control.options].some(o => o.value === saved)) control.value = saved;
+      } catch {}
+      control.onchange = () => {
+        reset = true;
+        try { localStorage.setItem(key, control.value); } catch {}
+      };
+    }
+
+    // Render two source frames, then sample them at output resolution.
+    const composite = device.createShaderModule({code: `
+      @group(0) @binding(0) var a: texture_2d<f32>;
+      @group(0) @binding(1) var b: texture_2d<f32>;
+      @group(0) @binding(2) var filterMode: sampler;
+      @group(0) @binding(3) var<uniform> outputParams: vec4f;
+
+      @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+        let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
+        return vec4f(p * 2.0 - 1.0, 0.0, 1.0);
+      }
+
+      // Inverse mapping uses the known angular velocity of the lab triangle.
+      fn rotateUV(uv: vec2f, angle: f32) -> vec2f {
+        let p = uv - 0.5;
+        let c = cos(angle);
+        let s = sin(angle);
+        return vec2f(c*p.x - s*p.y, s*p.x + c*p.y) + 0.5;
+      }
+
+      @fragment fn fragment(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+        let uv = pos.xy / outputParams.xy;
+        let prev = textureSample(a, filterMode, rotateUV(uv, outputParams.w));
+        let next = textureSample(b, filterMode, rotateUV(uv, -outputParams.w));
+        return mix(prev, next, outputParams.z);
+      }`});
+    const present = await device.createRenderPipelineAsync({
+      layout: "auto",
+      vertex: { module: composite, entryPoint: "vertex" },
+      fragment: { module: composite, entryPoint: "fragment", targets: [{format}] }
+    });
+    const output = device.createBuffer({size:16, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+    let sources = [], groups = [], current = 0, midpoint = false, previousTime = 0;
     function resize() {
       const scale = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.max(1, Math.floor(canvas.clientWidth * scale));
@@ -156,6 +224,30 @@
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
+        reset = true;
+      }
+      if (reset) {
+        for (const source of sources) source.destroy();
+        const divisor = scaling.value === "native" ? 1 : 2;
+        const size = [width, height].map(n => Math.max(1, Math.floor(n / divisor)));
+        document.querySelector("#resolution").textContent = size.join(" × ") + " → " + width + " × " + height;
+        sources = [0,1].map(() => device.createTexture({
+          format, size, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        }));
+        const filter = scaling.value === "linear" ? "linear" : "nearest";
+        const sampler = device.createSampler({magFilter:filter, minFilter:filter});
+        groups = [0,1].map(i => device.createBindGroup({
+          layout: present.getBindGroupLayout(0),
+          entries: [
+            {binding:0, resource:sources[1-i].createView()},
+            {binding:1, resource:sources[i].createView()},
+            {binding:2, resource:sampler},
+            {binding:3, resource:{buffer:output}}
+          ]
+        }));
+        midpoint = false;
+        previousTime = 0;
+        reset = false;
       }
     }
 
@@ -163,14 +255,13 @@
     let fpsStart = performance.now();
     report("WebGPU device создан · render pass запущен", "ok");
 
-    function frame(now) {
-      resize();
+    function renderSource(encoder, now) {
       device.queue.writeBuffer(uniformBuffer, 0, new Float32Array([now / 1000, 0, 0, 0]));
 
-      const encoder = device.createCommandEncoder();
+
       const pass = encoder.beginRenderPass({
         colorAttachments: [{
-          view: context.getCurrentTexture().createView(),
+          view: sources[current].createView(),
           clearValue: { r: 0.025, g: 0.055, b: 0.10, a: 1 },
           loadOp: "clear",
           storeOp: "store"
@@ -179,6 +270,34 @@
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindGroup);
       pass.draw(3, 1, 0, 0);
+      pass.end();
+    }
+
+    function frame(now) {
+      if (canvas.style.display === "none") return;
+      resize();
+      const encoder = device.createCommandEncoder();
+      let weight = 1, angle = 0;
+      if (!midpoint || generation.value === "native") {
+        current = 1 - current;
+        renderSource(encoder, now);
+        if (previousTime && generation.value !== "native" && now - previousTime < 200) {
+          weight = 0.5;
+          if (generation.value === "motion") angle = (now - previousTime) * 0.55 / 2000;
+          midpoint = true;
+        }
+        previousTime = now;
+      } else {
+        midpoint = false;
+      }
+      device.queue.writeBuffer(output, 0, new Float32Array([canvas.width, canvas.height, weight, angle]));
+      const pass = encoder.beginRenderPass({colorAttachments:[{
+        view:context.getCurrentTexture().createView(), loadOp:"clear", storeOp:"store",
+        clearValue:[0,0,0,1]
+      }]});
+      pass.setPipeline(present);
+      pass.setBindGroup(0, groups[current]);
+      pass.draw(3);
       pass.end();
       device.queue.submit([encoder.finish()]);
 
